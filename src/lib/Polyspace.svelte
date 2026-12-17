@@ -1,21 +1,22 @@
 <!-- Polyspace.svelte -->
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import type { Unsubscriber } from 'svelte/motion';
+	import { afterNavigate } from '$app/navigation';
+	import type { Unsubscriber } from 'svelte/store';
 	import { browser } from '$app/environment'; // Import the browser utility
 
 	import * as THREE from 'three';
-	import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer';
-	import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass';
-	import { FilmPass } from 'three/examples/jsm/postprocessing/FilmPass';
-	import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass';
-	import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader';
-	import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass';
-
-	import TWEEN from '@tweenjs/tween.js';
+	import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+	import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+	import { FilmPass } from 'three/examples/jsm/postprocessing/FilmPass.js';
+	import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+	import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+	import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
+	import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 	import { theme, polyspaceColors } from '$lib/theme';
 	import { scrollStore } from '$lib/scrollStore';
+	import { bgPaused } from '$lib/scene';
 
 	let scene: THREE.Scene;
 	let camera: THREE.PerspectiveCamera;
@@ -38,10 +39,6 @@
 	let coreMat: THREE.MeshPhysicalMaterial;
 	let coreMesh: THREE.Mesh;
 
-	let harmonographGeo: THREE.BufferGeometry;
-	let harmonoMat: THREE.MeshPhysicalMaterial;
-	let harmonoMesh: THREE.Mesh;
-
 	let spaceRotator: THREE.Group;
 	let coreRotator: THREE.Group;
 
@@ -53,8 +50,61 @@
 		targetScroll = 0;
 
 	let idleRotation = 0;
+	// The space's scroll angle: scrolling turns it, a page change doesn't. It follows how far the page has MOVED
+	// (scrollY since the last frame), not where the page is, so the angle it has when you leave a page is the angle
+	// the next page starts from. lastY is re-read after each navigation, so the jump back to the top isn't counted.
+	// null until the first frame, which starts where the old rule did: distance to the page's bottom.
+	let spaceAngle: number | null = null;
+	let spaceTarget = 0;
+	let lastY = 0;
+	// BIO: Brad's magnetism line art (his drawing app's field maths; see the kit's README) drawn on the tetrahedron's
+	// four faces, on some pages only (BIO_PAGES). The space's faces are otherwise empty.
+	// THE FIELD IS THE TRUE ONE FOR THE TETRAHEDRON'S SURFACE, not a flat pattern pasted on each face.
+	// A regular tetrahedron unrolls onto the plane without gaps: roll it over its edges and its faces tile the plane
+	// in a triangular grid, where every grid point is one of its corners and every grid edge one of its edges. So a
+	// field that lives on the surface is, unrolled, the field of a whole grid of poles: each pole on the tetrahedron
+	// repeated at every place it lands. Seen from one face, the poles beyond its own are its neighbours' poles,
+	// unrolled flat. With them in the sum the lines run straight through each edge and only bend with the surface.
+	// (Summing a face's own six poles alone and mirroring it into its neighbours made the lines fold at the edges.)
+	// Poles: a positive one at every corner (M lines in the unrolled plane; a corner of the tetrahedron has only half
+	// a turn of surface round it, so M / 2 of them are on the solid) and a negative one, M / 2, at the middle of every
+	// face. They cancel: 4 corners × M / 2 = 4 faces × M / 2. The grid is gathered out to REACH edge-lengths from
+	// the face's middle, whole faces at a time, so it cancels exactly and every face gets the same pattern.
+	// Flow lines leave the corners and gather into the middle of each face; rings cross them at right angles and
+	// travel slowly along the flow (ringOffset). The edges carry no poles: lines cross them freely.
+	// (To compare with the earlier layout, negative poles at the edge middles, M / 3 each: add ?poles=edges.)
+	// It GROWS: when one of its pages opens the pattern spreads out from the corners (uGrow 0 → 1), and it draws
+	// back when the page is left. On those pages the tetrahedron's own edge lines fade out while it is up.
+	//   to tune: BIO_OPACITY (line strength), M_WIDE (lines per corner pole: a whole number and a multiple of 6, so
+	//   that its halves and thirds are whole too), LINE (line width in screen pixels: the same hairline near and far, like the tetrahedron's own edges),
+	//   SHARE (the most of a gap a line may fill where lines crowd), DRIFT (ring travel, loops per second).
+	const WIRE_OPACITY = 0.42; // the tetrahedron's edge lines, everywhere but on a BIO page
+	const BIO_PAGES = ['/appointments'];
+	const BIO_OPACITY = 0.2;
+	const M_WIDE = 24, LINE = 1.25, SHARE = 0.35, DRIFT = 0.12;
+	// compact screens (phones, tablets): half the lines and rings, and fainter. The same pattern drawn at full count
+	// on a small screen is too busy, and text boxes have no glass there, so words sit straight on it.
+	const M_COMPACT = 12, BIO_OPACITY_COMPACT = 0.13;
+	const REACH = 1.6; // how far out the unrolled grid is gathered, in edge lengths (to the middles of whole faces)
+	// SHELLS: a second pattern, the same poles taken in three dimensions. In 3D a pole's potential is m / r (in the
+	// flat kit it is m · ln r), and the surfaces where the summed potential is constant are closed shells nested
+	// round the poles: the 3D counterpart of the flat pattern's rings. What is drawn is where those shells cut the
+	// tetrahedron's faces. Poles: +1 at the four corners, −1 at the six edge middles, in space (not per face).
+	// SHELL_SCALE: shells per unit of potential (more = closer together).
+	// Which pattern shows: add ?bio=shells or ?bio=both to the address to compare; no parameter = the flat pattern.
+	const SHELL_SCALE = 4200;
+	let bioTarget = 0; // 1 on a BIO page
+	let bioGrow = 0;
+	let bioMat: THREE.ShaderMaterial;
+	let bioMesh: THREE.Mesh;
+	afterNavigate((nav) => {
+		lastY = window.scrollY;
+		const path = nav.to?.url.pathname ?? location.pathname;
+		bioTarget = BIO_PAGES.some((p) => path === p || path.startsWith(p + '/')) ? 1 : 0;
+	});
 
 	let unsubscribeScroll: Unsubscriber;
+	let unsubscribePaused: Unsubscriber | undefined;
 	let handleMouseMove: (event: MouseEvent) => void;
 	let handleTouchMove: (event: TouchEvent) => void;
 	let handleResize: (event: UIEvent) => void;
@@ -119,8 +169,15 @@
 			renderer.autoClear = true;
 			container.appendChild(renderer.domElement);
 
+			// Vector-monitor finish: a slight bloom. Bloom needs an opaque frame, so the scene gets the page's own
+			// background (the canvas already paints it).
+			// ponytail: no phosphor trail or corner dots here (Nov 2026). The trail averaged recent frames, so the shape
+			// lagged ~2 frames behind scroll and mouse, and with bloom it missed 100 Hz at 3440×1440 (the skull keeps
+			// its trail). The dots didn't read as beam dwell among the site's other, dotless lines.
+			scene.background = new THREE.Color(background);
 			const composer = new EffectComposer(renderer);
 			composer.addPass(new RenderPass(scene, camera));
+			composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.5, 0.05)); // strength, radius, threshold
 			composer.addPass(new FilmPass(0.23, false));
 			const fxaaPass = new ShaderPass(FXAAShader);
 			const pixelRatio = renderer.getPixelRatio();
@@ -131,13 +188,17 @@
 			composer.addPass(fxaaPass);
 			composer.addPass(new OutputPass());
 
+
+
 			// #######  #######  #######
 			// ##       ##       ##   ##
 			// ##   ##  ######   ##   ##
 			// ##   ##  ##       ##   ##
 			// #######  #######  #######
 
-			polyGeo = new THREE.TetrahedronGeometry(1024);
+
+			
+			polyGeo = new THREE.TetrahedronGeometry(1024, 0);
 			polyMat = new THREE.MeshPhysicalMaterial({
 				color: background,
 				transparent: true,
@@ -146,11 +207,11 @@
 			});
 			polyMesh = new THREE.Mesh(polyGeo, polyMat);
 
-			wireGeo = new THREE.TetrahedronGeometry(1024);
+			wireGeo = new THREE.TetrahedronGeometry(1024, 0);
 			const edgesGeometry = new THREE.EdgesGeometry(wireGeo);
 			wireMat = new THREE.LineBasicMaterial({
 				transparent: true,
-				opacity: 0.42,
+				opacity: WIRE_OPACITY,
 				depthTest: false,
 				fog: false
 			});
@@ -162,8 +223,7 @@
 			}
 			const vmin = getVmin();
 
-			let coreSize = vmin * 0.066;
-			coreGeo = new THREE.DodecahedronGeometry(
+			coreGeo = new THREE.TetrahedronGeometry(
 				Math.min(window.innerWidth, window.innerHeight) * 0.07,
 				3
 			);
@@ -176,94 +236,117 @@
 			coreMesh.renderOrder = 3;
 			coreMesh.layers.set(1);
 
-			interface Pendulum {
-				frequency: number;
-				amplitude: number;
-				phase: number;
-				damping: number;
-			}
+			// harmonograph: moved to $lib/Harmonograph.svelte (Nov 2026)
 
-			let pendulums: Pendulum[] = [
-				{ frequency: 3, amplitude: Math.PI / 2.3, phase: 0, damping: 0.005 }, // Rotary pendulum
-				{ frequency: 3, amplitude: coreSize * 2.25, phase: Math.PI / 2, damping: 0.009 }, // x
-				{ frequency: 9, amplitude: coreSize * 2.25, phase: Math.PI / 2, damping: 0.002 }, // y
-				{ frequency: 6, amplitude: coreSize * 2.25, phase: Math.PI / 2, damping: 0.007 } // z
-			];
-
-			function createHarmonographGeo(
-				duration: number,
-				pendulums: Pendulum[],
-				steps: number = 50000
-			): THREE.BufferGeometry {
-				const points: THREE.Vector3[] = [];
-				for (let i = 0; i < steps; i++) {
-					const t = (duration / steps) * i;
-					let x = 0,
-						y = 0,
-						z = 0;
-
-					const theta = // Calculate the rotational angle from the rotary pendulum
-						pendulums[0].amplitude *
-						Math.exp(-pendulums[0].damping * t) *
-						Math.cos(pendulums[0].frequency * t + pendulums[0].phase);
-
-					x += // Calculate the X Y Z positions from the linear pendulums
-						pendulums[1].amplitude *
-						Math.exp(-pendulums[1].damping * t) *
-						Math.cos(pendulums[1].frequency * t + pendulums[1].phase);
-					y +=
-						pendulums[2].amplitude *
-						Math.exp(-pendulums[2].damping * t) *
-						Math.sin(pendulums[2].frequency * t + pendulums[2].phase);
-					z +=
-						pendulums[3].amplitude *
-						Math.exp(-pendulums[3].damping * t) *
-						Math.sin(pendulums[3].frequency * t + pendulums[3].phase);
-
-					const rotatedXZ = x * Math.cos(theta) - y * Math.sin(theta);
-					const rotatedYZ = x * Math.sin(theta) + y * Math.cos(theta);
-					const rotatedXY = rotatedXZ * Math.cos(theta) + z * Math.sin(theta);
-					const rotatedZY = z * Math.cos(theta) - rotatedXZ * Math.sin(theta);
-					const rotatedYX = rotatedYZ * Math.cos(theta) - rotatedZY * Math.sin(theta);
-					const rotatedZX = rotatedZY * Math.sin(theta) + rotatedYZ * Math.cos(theta);
-					const finalX = rotatedXY;
-					const finalY = rotatedYX;
-					const finalZ = rotatedZX;
-
-					// Add the computed point to the points array
-					points.push(new THREE.Vector3(finalX, finalY, finalZ));
+			// BIO: the magnetism faces (see BIO above)
+			{
+				const R = 1024 / Math.sqrt(3);
+				const V = [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]].map(([x, y, z]) => new THREE.Vector3(x * R, y * R, z * R));
+				const FR = V[0].distanceTo(V[1]) / Math.sqrt(3); // a face's corners are this far from its middle
+				// each face in its own flat coordinates: middle at 0, corners at 90°, 210°, 330°
+				const flat = [90, 210, 330].map((d) => [FR * Math.cos((d * Math.PI) / 180), FR * Math.sin((d * Math.PI) / 180)]);
+				// the ten poles in space, for the shells: xyz and charge
+				const poles3: THREE.Vector4[] = V.map((c) => new THREE.Vector4(c.x, c.y, c.z, 1));
+				for (let a = 0; a < 4; a++) for (let c = a + 1; c < 4; c++) { const mid = V[a].clone().lerp(V[c], 0.5); poles3.push(new THREE.Vector4(mid.x, mid.y, mid.z, -1)); }
+				// the unrolled grid of poles, in a face's flat coordinates (middle of the face at 0, a corner straight up)
+				const EDGE = V[0].distanceTo(V[1]);
+				const grid: THREE.Vector3[] = []; // x, y, charge
+				const a1 = [EDGE, 0], a2 = [EDGE / 2, (EDGE * Math.sqrt(3)) / 2];
+				const compact = window.innerWidth < 1200; // the site's one layout breakpoint (app.css); read once, at load
+				const M = compact ? M_COMPACT : M_WIDE;
+				// The grid is gathered one whole triangle (one unrolled face) at a time, every triangle whose middle is
+				// within REACH. A triangle brings its own share of each pole on it: a sixth of each corner pole (six
+				// triangles meet at a grid point), all of its face-middle pole, or half of each edge-middle pole. Each
+				// triangle's shares cancel, so the whole window cancels exactly (no stray lines running off), and it
+				// is the same all round the face. M is a multiple of 6, so every share is a whole number.
+				const edges = new URLSearchParams(location.search).get('poles') === 'edges';
+				const charge = new Map<string, [number, number, number]>();
+				const add = (x: number, y: number, m: number) => {
+					const key = `${Math.round(x)},${Math.round(y)}`, c = charge.get(key);
+					c ? (c[2] += m) : charge.set(key, [x, y, m]);
+				};
+				for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) {
+					const px = i * a1[0] + j * a2[0], py = FR + i * a1[1] + j * a2[1];
+					const A = [px, py], B = [px + a1[0], py + a1[1]], C = [px + a2[0], py + a2[1]], D = [px + a1[0] + a2[0], py + a1[1] + a2[1]];
+					for (const tri of [[A, B, C], [B, D, C]]) { // the triangle pointing up from this grid point, and the one pointing down
+						const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+						if (Math.hypot(cx, cy) > REACH * EDGE) continue;
+						for (const [x, y] of tri) add(x, y, M / 6);
+						if (edges) for (let k = 0; k < 3; k++) add((tri[k][0] + tri[(k + 1) % 3][0]) / 2, (tri[k][1] + tri[(k + 1) % 3][1]) / 2, -M / 6);
+						else add(cx, cy, -M / 2);
+					}
 				}
-
-				// Return the BufferGeometry made from the points
-				return new THREE.BufferGeometry().setFromPoints(points);
+				for (const [x, y, m] of charge.values()) if (m) grid.push(new THREE.Vector3(x, y, m));
+				if (grid.length > 128) grid.length = 128; // the shader's array is sized to the list; this only guards a huge REACH
+				const mode = { shells: 1, both: 2 }[new URLSearchParams(location.search).get('bio') ?? ''] ?? 0;
+				const pos: number[] = [], uv: number[] = [];
+				for (const f of [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]]) f.forEach((vi, k) => (pos.push(V[vi].x, V[vi].y, V[vi].z), uv.push(...flat[k])));
+				const bioGeo = new THREE.BufferGeometry();
+				bioGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+				bioGeo.setAttribute('aP', new THREE.Float32BufferAttribute(uv, 2));
+				bioMat = new THREE.ShaderMaterial({
+					transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+					uniforms: { uGrow: { value: 0 }, uRing: { value: 0 }, uColor: { value: new THREE.Color(foreground) }, uOpacity: { value: compact ? BIO_OPACITY_COMPACT : BIO_OPACITY }, uR: { value: FR }, uM: { value: M }, uLine: { value: LINE }, uShare: { value: SHARE }, uPoles: { value: poles3 }, uShell: { value: SHELL_SCALE }, uMode: { value: mode }, uGrid: { value: grid } },
+					defines: { GRID: grid.length },
+					vertexShader: 'attribute vec2 aP; varying vec2 vP; varying vec3 vPos; void main() { vP = aP; vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+					// The field maths is the kit's (magnetism.js FRAG): psi is the flow phase, v the ring phase, g the field.
+					// The line test is the kit's too (distance to the nearest line = q / pace), taken one step further for a
+					// slanted surface: see ink() below.
+					fragmentShader: `
+						uniform float uGrow, uRing, uOpacity, uR, uM, uLine, uShare, uShell; uniform int uMode; uniform vec4 uPoles[10]; uniform vec3 uGrid[GRID]; uniform vec3 uColor; varying vec2 vP; varying vec3 vPos;
+						const float TAU = 6.28318530718;
+						// One set of lines: a line wherever \`phase\` is whole. grad: how fast the phase changes across the face
+						// (per face unit). The face is seen at a slant, so that is turned into phase per SCREEN pixel, through
+						// how the face's coordinates change from one pixel to the next (dFdx, dFdy). q / that = the distance to
+						// the line's middle in screen pixels, in whatever direction the line runs. So every line is uLine pixels
+						// wide on screen, on a face seen square-on or edge-on alike: the same as the tetrahedron's own edges.
+						float ink(float phase, vec2 grad) {
+							float f = fract(phase), q = min(f, 1. - f);
+							float perPx = max(length(vec2(dot(grad, dFdx(vP)), dot(grad, dFdy(vP)))), 1e-6); // phase per pixel
+							float w = min(uShare / perPx, uLine); // px; thinner where lines crowd closer than that
+							return clamp(.5 - (q / perPx - w * .5), 0., 1.);
+						}
+						void main() {
+							vec2 g = vec2(0.); float psi = 0., v = 0., corner2 = 1e20;
+							for (int i = 0; i < GRID; i++) { // the unrolled grid of poles (see THE FIELD above)
+								vec2 d = vP - uGrid[i].xy; float m = uGrid[i].z;
+								float r2 = max(dot(d, d), 1e-6);
+								psi += m * atan(d.y, d.x); v += m * .5 * log(r2); g += m * d / r2;
+							}
+							for (int i = 0; i < 3; i++) { // how far this point is from the face's nearest corner (for the growth)
+								float a = TAU * float(i) / 3. + TAU / 4.;
+								vec2 d = vP - uR * vec2(cos(a), sin(a));
+								corner2 = min(corner2, dot(d, d));
+							}
+							// the ring phase v changes along g; the flow phase psi changes square to it, at the same rate
+							float k = uMode == 1 ? 0. : max(ink(psi / TAU, vec2(-g.y, g.x) / TAU), ink(v / TAU + uRing, g / TAU)); // flow lines and rings
+							if (uMode > 0) {
+								// shells: the 3D potential, sum of m / r, at this point of the face. It has no jumps, so its
+								// change per screen pixel can be read straight off the screen (dFdx, dFdy).
+								float phi = 0.;
+								for (int i = 0; i < 10; i++) phi += uPoles[i].w / max(distance(vPos, uPoles[i].xyz), 1.);
+								float ph = phi * uShell + uRing, f = fract(ph), q = min(f, 1. - f);
+								float perPx = max(length(vec2(dFdx(ph), dFdy(ph))), 1e-6);
+								float w = min(uShare / perPx, uLine);
+								k = max(k, clamp(.5 - (q / perPx - w * .5), 0., 1.));
+							}
+							// growth: the pattern is drawn out to a front that spreads from the corners
+							float reach = sqrt(corner2) / uR;
+							k *= smoothstep(uGrow * 1.25, uGrow * 1.25 - .12, reach);
+							if (k < .004) discard;
+							gl_FragColor = vec4(uColor, uOpacity * k);
+						}`
+				});
+				bioMesh = new THREE.Mesh(bioGeo, bioMat);
+				bioMesh.renderOrder = 1;
+				bioMesh.visible = false;
 			}
-
-			harmonographGeo = createHarmonographGeo(96, pendulums);
-
-			const positions = harmonographGeo.attributes.position;
-			const points = [];
-			for (let i = 0; i < positions.count; i++) {
-				points.push(new THREE.Vector3().fromBufferAttribute(positions, i));
-			}
-
-			const curve = new THREE.CatmullRomCurve3(points);
-
-			const harmonoGeo = new THREE.TubeGeometry(curve, 1024 * 32, 0.5, 8, false);
-
-			harmonoMat = new THREE.MeshPhysicalMaterial({
-				transparent: true,
-				metalness: 0.23, // Adjust metalness and roughness as needed
-				roughness: 0.42
-			});
-			harmonoMesh = new THREE.Mesh(harmonoGeo, harmonoMat);
-			harmonoMesh.renderOrder = 2;
-			harmonoMesh.layers.enable(1);
 
 			spaceRotator = new THREE.Group();
 			coreRotator = new THREE.Group();
 			spaceRotator.add(polyMesh);
 			spaceRotator.add(wireMesh);
-			coreRotator.add(harmonoMesh);
+			spaceRotator.add(bioMesh);
 			scene.add(spaceRotator);
 			scene.add(coreRotator);
 
@@ -273,47 +356,10 @@
 			//
 			//
 
-			let isHovering = false; // track hover state
-			handleMouseMove = (event: MouseEvent) => {
-				const mouse = new THREE.Vector2();
-				const button = document.querySelector('.answer button');
 
-				mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-				mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+			handleMouseMove = (event: MouseEvent) => {
 				targetMouseX = event.clientX - window.innerWidth / 2;
 				targetMouseY = event.clientY - window.innerHeight / 2;
-
-				let forwardTween = new TWEEN.Tween(harmonoMesh.rotation)
-					.to({ x: Math.PI / 4, y: Math.PI / 4, z: 2.4 }, 500)
-					.easing(TWEEN.Easing.Exponential.InOut);
-				let reverseTween = new TWEEN.Tween(harmonoMesh.rotation)
-					.to({ x: 0, y: 0, z: 0 }, 667) // Resetting y and z rotations
-					.easing(TWEEN.Easing.Exponential.InOut);
-
-				if (button) {
-					const rect = button.getBoundingClientRect();
-					const currentlyHovering =
-						event.clientX >= rect.left &&
-						event.clientX <= rect.right &&
-						event.clientY >= rect.top &&
-						event.clientY <= rect.bottom;
-					if (currentlyHovering !== isHovering) {
-						isHovering = currentlyHovering;
-						if (isHovering) {
-							reverseTween.stop(); // Stop the reverse tween
-							forwardTween = new TWEEN.Tween(harmonoMesh.rotation) // Reinitialize the tween from current position
-								.to({ x: Math.PI / 4, y: Math.PI / 4, z: 2.4 }, 500)
-								.easing(TWEEN.Easing.Exponential.InOut);
-							forwardTween.start();
-						} else {
-							forwardTween.stop(); // Stop the forward tween
-							reverseTween = new TWEEN.Tween(harmonoMesh.rotation) // Reinitialize the tween from current position
-								.to({ x: 0, y: 0, z: 0 }, 667) // Resetting y and z rotations
-								.easing(TWEEN.Easing.Exponential.InOut);
-							reverseTween.start();
-						}
-					}
-				}
 			};
 
 			handleTouchMove = (event: TouchEvent) => {
@@ -353,7 +399,6 @@
 			// function updateEnvironmentMap() {
 			// 	polyMesh.visible = false;
 			// 	coreMesh.visible = false;
-			// 	harmonoMesh.visible = false;
 
 			// 	renderer.setRenderTarget(cubeRenderTarget);
 			// 	renderer.clear();
@@ -366,7 +411,6 @@
 			// 	polyMesh.visible = true;
 			// 	wireMesh.visible = true;
 			// 	coreMesh.visible = true;
-			// 	harmonoMesh.visible = true;
 			// }
 
 			// function updateButtonPosition() {
@@ -396,6 +440,7 @@
 			const update = () => {
 				mouseX = ease(targetMouseX, mouseX);
 				mouseY = ease(targetMouseY, mouseY);
+				targetScroll = window.scrollY; // read each frame (no window.onscroll, which would clobber other handlers)
 				scroll = ease(targetScroll, scroll);
 				const maxScroll = document.body.scrollHeight - window.innerHeight;
 				const invertedScroll = maxScroll - scroll;
@@ -408,9 +453,15 @@
 					new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 2, 1), mouseX * 0.0003),
 					new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), mouseY * 0.0006)
 				);
+				// The space turns as the page scrolls (see spaceAngle above): 0.002 rad per px, eased.
+				const y = window.scrollY;
+				if (spaceAngle === null) ((spaceAngle = spaceTarget = (maxScroll - y) * 0.002), (lastY = y));
+				spaceTarget -= (y - lastY) * 0.002;
+				lastY = y;
+				spaceAngle = ease(spaceTarget, spaceAngle);
 				const scrollQuaternionForSpace = new THREE.Quaternion().setFromAxisAngle(
 					new THREE.Vector3(-1, 0, 0),
-					invertedScroll * 0.002
+					spaceAngle
 				);
 				const scrollQuaternionForCore = new THREE.Quaternion().setFromAxisAngle(
 					new THREE.Vector3(1, 1, -1),
@@ -428,13 +479,28 @@
 				);
 				spaceRotator.quaternion.multiply(incrementalQuaternionX);
 				coreRotator.quaternion.multiply(incrementalQuaternionX);
+
+				// BIO spreads toward its page's state, out and back at the same speed (a couple of seconds), in the space's own
+				// line colour; its rings drift
+				bioGrow += (bioTarget - bioGrow) * 0.02;
+				bioMat.uniforms.uGrow.value = bioGrow;
+				bioMat.uniforms.uRing.value = (performance.now() / 1000) * DRIFT % 1;
+				bioMat.uniforms.uColor.value.copy(wireMat.color);
+				bioMesh.visible = bioGrow > 0.004;
+				// On a BIO page the tetrahedron's own edge lines fade out as the pattern grows in (and back as it
+				// leaves): the pattern's lines bunch along the edges and draw the structure by themselves.
+				wireMat.opacity = WIRE_OPACITY * (1 - bioGrow);
+				wireMesh.visible = wireMat.opacity > 0.004;
 			};
+
+			let paused = false; // another 3D scene is on screen ($lib/scene.ts)
+			unsubscribePaused = bgPaused.subscribe((v) => (paused = v));
 
 			const animate = () => {
 				requestAnimationFrame(animate);
+				if (paused) return;
 				// updateEnvironmentMap();
 				// updateButtonPosition();
-				TWEEN.update();
 
 				update();
 
@@ -463,11 +529,7 @@
 				if (coreMesh.material instanceof THREE.MeshPhysicalMaterial) {
 					coreMesh.material.opacity = opacityControl;
 				}
-				if (harmonoMesh.material instanceof THREE.MeshPhysicalMaterial) {
-					harmonoMesh.material.opacity = opacityControl;
-				}
 			});
-			window.onscroll = () => (targetScroll = window.scrollY);
 			window.addEventListener('resize', handleResize);
 			document.addEventListener('mousemove', handleMouseMove);
 			document.addEventListener('touchmove', handleTouchMove);
@@ -480,8 +542,8 @@
 		if (unsubscribeScroll) {
 			unsubscribeScroll();
 		}
+		unsubscribePaused?.();
 		if (browser) {
-			window.onscroll = null;
 			window.removeEventListener('resize', () => {});
 			document.removeEventListener('mousemove', handleMouseMove);
 			document.removeEventListener('touchmove', handleTouchMove);
@@ -496,7 +558,6 @@
 			polyMat.color.set(background);
 			wireMat.color.set(foreground);
 			coreMat.color.set(foreground);
-			harmonoMat.color.set(foreground);
 		}
 	}
 
@@ -508,7 +569,8 @@
 <div bind:this={container} id="polyspace" />
 
 <style>
-	:global(canvas) {
+	/* only Polyspace's own canvas (other canvases on the page sit in their own layouts) */
+	#polyspace :global(canvas) {
 		background-color: var(--bg-color);
 		position: fixed;
 		top: 0;

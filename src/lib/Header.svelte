@@ -1,268 +1,189 @@
-<!-- Header.svelte -->
+<!-- Header.svelte: always fixed, transparent; the falloff (+layout) backs it.
+     The band's wings run under the wordmark (left) and the status box (right); its centre runs over the nav.
+     Phones/tablets: [ MENU ] opens the pages, the contact lines and the booking button (see THE MENU below), over a veil
+     that hides the whole page, scroll box included. Only the bands and side rules stay above it (they're the
+     screen's bezel). The site title stays in the header at every size. -->
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import { browser } from '$app/environment';
-	import { theme } from '$lib/theme';
+	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
+	import Band from './Band.svelte';
+	import Button from './Button.svelte';
+	import { STUDIO, INSTAGRAM, EMAIL_PARTS, CONSULTS_OPEN, BOOKING_URL } from '$lib/contact';
+	import { menuHeld } from './dissolve';
+	import Wordmark from './Wordmark.svelte';
 
-	let menuOpen = false;
-	let burgerMenu: HTMLElement;
-	let currentTheme: string;
-	let lastScrollTop = 0;
-	let hideHeader = false;
-	let scrolled = false;
-	let unsubscribe: () => void;
-	let resizeObserver: ResizeObserver;
+	const NAV = [
+		['/portfolio', 'Portfolio'],
+		['/about', 'About'],
+		['/appointments', 'Appointments']
+	];
 
-	function toggleTheme() {
-		theme.update((current) => (current === 'light' ? 'dark' : 'light'))
-	}
-	function toggleMenu() {
-		menuOpen = !menuOpen;
-	}
-	function closeMenu() {
-		menuOpen = false;
-	}
-	function handleClickOutside(event: MouseEvent) {
-		if (burgerMenu && !burgerMenu.contains(event.target as Node)) {
-			setTimeout(closeMenu, 10); // timeout ensures that link is followed before menu is closed
-		}
-	}
-	function handleScroll() {
-		const currentScrollTop = window.scrollY;
-		const documentHeight = document.documentElement.scrollHeight;
-		const windowHeight = window.innerHeight;
-		const tolerance = 1; // sometimes there's a <1px descrepency between the doc+win height and scroll
-		const atBottom = (currentScrollTop + windowHeight + tolerance) >= documentHeight;
-
-		scrolled = currentScrollTop > 0;
-		if (!menuOpen) {
-			hideHeader = currentScrollTop > lastScrollTop && !atBottom;
-		}
-		lastScrollTop = currentScrollTop <= 0 ? 0 : currentScrollTop;
-	}
-
-	onMount(() => {
-		if (browser) {
-			unsubscribe = theme.subscribe((value) => {
-				currentTheme = value;
-			});
-
-			window.addEventListener('scroll', handleScroll);
-			document.addEventListener('mousedown', handleClickOutside);
-
-			// checks to make sure bottom of page is up to date in locations with dynamic content
-			resizeObserver = new ResizeObserver((entries) => {
-				for (let entry of entries) {
-					handleScroll();
-				}
-			});
-
-			resizeObserver.observe(document.body); // begin oberservation
-			handleScroll(); // init check for scroll position
-		}
-	});
-
-	onDestroy(() => {
-		if (typeof unsubscribe === 'function') {
-			unsubscribe();
-		}
-
-		if (browser) {
-			window.removeEventListener('scroll', handleScroll);
-			document.removeEventListener('mousedown', handleClickOutside);
-
-			if (resizeObserver) {
-				resizeObserver.disconnect();
-			}
-		}
+	let open = $state(false);
+	let email = $state(''); // joined on tap, so the address is never in the page's HTML
+	const path = $derived(page.url.pathname);
+	const current = (href: string) => (path === href || path.startsWith(href + '/') ? 'page' : undefined);
+	afterNavigate(() => (open = false));
+	// while the menu is open the page behind it doesn't scroll
+	$effect(() => {
+		document.documentElement.style.overflow = open ? 'hidden' : '';
+		menuHeld.set(open); // the page turns to characters behind the menu (Dissolve.svelte)
 	});
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (open = false)} />
 
+<header>
+	<div class="band"><Band /></div>
 
+	<div class="mark"><Wordmark current={path === '/'} /></div>
 
-
-<header class:scrolled class:hide={hideHeader} class:menu-open={menuOpen}>
-	<div class="title">
-		<a href="/"><h1>Wooten <span>Tattoo</span></h1></a>
-	</div>
-
-	<nav>
-		<ul class="desktop">
-			<li><a href="/portfolio">Portfolio</a></li>
-			<li><a href="/about">About</a></li>
-			<li><a href="/workflow">Workflow</a></li>
-			<li><a href="/appointments">Appointments</a></li>
+	<nav aria-label="Main">
+		<ul class="wide">
+			{#each NAV as [href, label]}
+				<li><a {href} aria-current={current(href)}>{label}</a></li>
+			{/each}
 		</ul>
-		<button class="theme-switch" class:dark={currentTheme === 'dark'} on:click={toggleTheme} />
-		<button class="burger" on:click={toggleMenu} bind:this={burgerMenu}>
-			{menuOpen ? '✖' : '☰'}
-		</button>
-		<ul class="mobile" class:open={menuOpen}>
-			<li><a href="/portfolio">Portfolio</a></li>
-			<li><a href="/about">About</a></li>
-			<li><a href="/workflow">Workflow</a></li>
-			<li><a href="/appointments">Appointments</a></li>
-		</ul>
+		<details class="narrow" bind:open>
+			<summary>{open ? '[ CLOSE ]' : '[ MENU ]'}</summary>
+			<!-- svelte-ignore a11y_click_events_have_key_events (Escape closes it) -->
+			<div class="veil" role="presentation" onclick={() => (open = false)}></div>
+			<!-- THE MENU (compact screens), top to bottom in the order a visitor needs it:
+			     1 where to go: the pages, large, one per line (the reason the menu was opened);
+			     2 who and where, small, and the two ways to reach Brad directly;
+			     3 the one action, full width at the bottom where a thumb rests.
+			     It fills the screen between header and footer: pages at the top, the rest at the bottom. -->
+			<div class="panel">
+				<ul>
+					{#each [['/', 'Home'], ...NAV] as [href, label], i}
+						<li style="--i: {i}">
+							<a {href} aria-current={href === '/' ? (path === '/' ? 'page' : undefined) : current(href)}>
+								<span class="n">{String(i).padStart(2, '0')}</span>{label}
+							</a>
+						</li>
+					{/each}
+				</ul>
+				<div class="foot">
+					<p class="where">{STUDIO.city} · {STUDIO.name}</p>
+					<p class="reach">
+						<a href="https://instagram.com/{INSTAGRAM}" target="_blank" rel="noopener">IG @{INSTAGRAM}</a>
+						{#if EMAIL_PARTS[0]}
+							{#if email}<a href="mailto:{email}">{email}</a>
+							{:else}<button onclick={() => (email = EMAIL_PARTS.join('@'))}>[ SHOW EMAIL ]</button>{/if}
+						{/if}
+					</p>
+					{#if CONSULTS_OPEN}<div class="cta"><Button href={BOOKING_URL}>Book a consult</Button></div>
+					{:else}<p class="where">CONSULTS CLOSED</p>{/if}
+				</div>
+			</div>
+		</details>
 	</nav>
 </header>
 
-
-
-
-
-
-
 <style>
-	.burger {
-		background: none;
-		border: none;
-		color: var(--text-color);
-		display: none;
-		font-size: 2rem;
-		padding: 0;
-		position: relative;
-		top: -2px;
-		width: 2rem;
-		z-index: 9;
-	}
-
 	header {
-		align-items: center;
-		display: flex;
-		justify-content: space-between;
-		padding: 0 var(--margin);
 		position: fixed;
-		transition: 0.35s;
-		width: 100%;
-		height: var(--header-height);
-		background: none;
-		z-index: 99;
-		transform: translateY(0);
-		transition: transform 0.2s ease-in-out;
+		inset: 0 0 auto;
+		height: var(--head);
+		z-index: 80;
+		text-transform: uppercase;
 	}
-
-	header.hide:not(.menu-open) {
-		transform: translateY(-100%);
-	}
-
-	header::before {
-		--bevel: 1.5rem;
-		background: var(--bg-color2);
-		clip-path: polygon(
-			0% 0%,
-			100% 0%,
-			100% 100%,
-			70% 100%,
-			calc(68% - var(--bevel)) calc(100% - var(--bevel)),
-			calc(32% + var(--bevel)) calc(100% - var(--bevel)),
-			30% 100%,
-			0% 100%
-		);
-		content: '';
+	.band {
 		position: absolute;
-		top: 0;
-		left: 0;
-		width: 100%;
-		height: 100%;
+		left: var(--edge);
+		right: var(--edge);
+		top: var(--band-top);
+		height: var(--bevel);
+	}
+
+	.mark,
+	nav {
+		position: absolute;
+		top: calc(var(--row) / 2);
+	}
+	a { text-decoration: none; }
+	.mark { left: calc(var(--edge) + 2 * var(--u)); }
+	/* where you are: outlined and cut (a solid fill means a button) */
+	nav a[aria-current] { color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; clip-path: var(--cut); background: var(--cut-line); }
+
+	nav { left: 50%; transform: translateX(-50%); }
+	/* 4u apart: the links fit the band's centre on the 150u desktop canvas (62u; app.css) with room for a fourth */
+	.wide { display: flex; gap: calc(4 * var(--u)); }
+	.wide a { position: relative; display: inline-block; } /* inline-block: the box is a full row */
+	.wide a::after { content: ''; position: absolute; inset: var(--tap) 0; } /* 2-row touch target */
+	nav a { color: var(--dim); padding: 0 calc(2 * var(--u)) 0 var(--u); } /* all padded like the current one (cut) */
+	nav a:hover { color: var(--text); }
+
+	.narrow { display: none; }
+	summary { position: relative; list-style: none; cursor: pointer; color: var(--accent); white-space: pre; }
+	summary::after { content: ''; position: absolute; inset: var(--tap) 0; } /* 2-row touch target: the header's full height */
+	summary::-webkit-details-marker { display: none; }
+
+	/* the veil: under the header's own content, over everything else but the footer and side rules */
+	.veil {
+		position: fixed;
+		inset: 0;
 		z-index: -1;
-		transition: opacity 0.2s, visibility 0.2s;
-		opacity: 0;
-		visibility: hidden;
+		/* The page behind is already broken into dim characters (Dissolve.svelte), so the veil only darkens them a
+		   little and lays scanlines over them: no blur, the characters stay sharp. */
+		background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.4) 2px 3px), rgb(11 13 13 / 0.45);
+		animation: flicker 0.12s steps(2) 2;
 	}
-
-	header.scrolled:not(.hide)::before {
-		opacity: 1;
-		visibility: visible;
+	/* reduced motion: the page stays as it is behind the menu, so the veil blurs and dims it as before */
+	@media (prefers-reduced-motion: reduce) {
+		.veil {
+			-webkit-backdrop-filter: blur(6px) grayscale(1) sepia(1) hue-rotate(125deg) saturate(1.4) brightness(0.4);
+			backdrop-filter: blur(6px) grayscale(1) sepia(1) hue-rotate(125deg) saturate(1.4) brightness(0.4);
+		}
 	}
+	@keyframes flicker { 50% { opacity: 0.6; } }
 
-	.desktop {
-		display: flex;
-		justify-content: flex-end;
-		gap: 26px;
-	}
-
-	.desktop a {
-		font-variation-settings: 'wght' 500, 'wdth' 100, 'slnt' 0;
-		letter-spacing: 0.05em;
-	}
-
-	.mobile {
-		background: var(--bg-color2);
-		cursor: pointer;
+	.panel {
+		position: fixed;
+		top: var(--head);
+		bottom: calc(var(--head) + env(safe-area-inset-bottom, 0px)); /* down to the fixed footer */
+		left: calc(var(--edge) + 1px);
+		right: calc(var(--edge) + 1px);
 		display: flex;
 		flex-direction: column;
-		align-items: flex-end;
-		gap: 32px;
-		opacity: 0;
-		padding-top: 128px;
-		padding-right: calc(var(--margin) + var(--padding));
-		position: absolute;
-		top: 0;
-		left: 0;
-		right: 0;
-		height: 100vh;
-		visibility: hidden;
-		transition: opacity ease 0.3s, visibility ease 0.3s;
-		z-index: 1;
+		justify-content: space-between;
+		gap: var(--row);
+		overflow-y: auto;
+		padding: var(--row) calc(2 * var(--u)) var(--row) var(--u);
 	}
-
-	.mobile a {
-		border-bottom: 1px solid var(--text-color);
-		font-size: 1.2rem;
-		font-variation-settings: 'wght' 600, 'wdth' 150, 'slnt' 0;
-		padding: 0 0 0.5rem 1rem;
-		text-transform: lowercase;
-	}
-
-	.mobile.open {
-		opacity: 1;
-		visibility: visible;
-	}
-
-	nav {
-		align-items: center;
+	/* 1 the pages: the h3 face (Georgia capitals; the display face is kept for the name on home), 3 rows a line, a rule under each, its number in front */
+	.panel li { border-bottom: 1px solid var(--rule); animation: type 0.2s steps(12) both; animation-delay: calc(0.1s + var(--i) * 0.06s); }
+	.panel li a {
 		display: flex;
-		gap: 26px;
+		align-items: baseline;
+		gap: calc(2 * var(--u));
+		padding: 0;
+		/* 1½ rows tall, or less on a narrow phone so the longest title (Appointments) keeps clear of the edge */
+		font: 400 min(calc(1.5 * var(--row)), 7.5vw) / calc(3 * var(--row)) var(--font-heading);
+		text-transform: uppercase;
+		letter-spacing: var(--track-heading);
+		color: var(--text);
 	}
+	.panel .n { font: 12px / 1 var(--font); color: var(--dim); }
+	/* where you are: accent, and marked (a filled chip would read as a button) */
+	.panel li a[aria-current] { color: var(--accent); outline: none; clip-path: none; background: none; }
+	.panel li a[aria-current]::after { content: 'HERE'; margin-left: auto; font: 12px / 1 var(--font); }
+	/* 2 who, where, and the direct lines */
+	.foot { display: grid; gap: calc(var(--row) / 2); }
+	.foot p { margin: 0; }
+	.where { color: var(--dim); }
+	.reach { display: flex; flex-wrap: wrap; gap: 0 calc(3 * var(--u)); text-transform: none; }
+	.reach a, .reach button { all: unset; position: relative; cursor: pointer; color: var(--accent); line-height: calc(2 * var(--row)); } /* 2-row touch targets */
+	/* 3 the action */
+	.cta :global(.btn) { display: block; text-align: center; line-height: calc(2 * var(--row)); } /* the main action: 2 rows tall, drawn that size */
+	/* teletype: each line prints left to right */
+	@keyframes type { from { clip-path: inset(0 100% 0 0); } }
 
-	.theme-switch {
-		all: unset;
-		background: var(--grey);
-		border-radius: 12px;
-		cursor: pointer;
-		height: 24px;
-		position: relative;
-		width: 40px;
-	}
-
-	.theme-switch::before {
-		background: var(--bg-color);
-		border-radius: 50%;
-		content: '';
-		position: absolute;
-		width: 16px;
-		height: 16px;
-		top: 4px;
-		left: 4px;
-		transition: 0.4s;
-	}
-
-	.theme-switch.dark::before {
-		left: 20px;
-	}
-
-	@media (max-width: 1440px) {
-		.desktop a {
-			font-variation-settings: 'wght' 500, 'wdth' 80, 'slnt' 0;
-		}
-	}
-	@media (max-width: 768px) {
-		.burger {
-			display: block;
-		}
-		.desktop {
-			display: none;
-		}
+	@media (max-width: 1199px) {
+		.wide { display: none; }
+		.narrow { display: block; }
+		nav { left: auto; right: calc(var(--edge) + var(--u)); transform: none; }
+		.band { left: 0; } /* runs off the left screen edge */
+		.mark { left: var(--u); } /* on the content edge; it stays put while section labels change in the row below */
+		.panel { left: 0; }
 	}
 </style>

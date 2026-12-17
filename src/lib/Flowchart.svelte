@@ -1,165 +1,116 @@
 <!-- Flowchart.svelte -->
 <script lang="ts">
-	import { Svelvet, Node, Anchor, Edge } from 'svelvet';
-	import CustomEdge from '$lib/flowchart/CustomEdge.svelte';
+	// Edit the process here. `lock` marks the client sign-off step.
+	const steps: { title: string; text?: string; lock?: boolean }[] = [
+		{ title: 'Phone consult', text: 'Goals, reference exchange, ideation.' },
+		{
+			title: '3D scan',
+			text: 'You are scanned into 3D in order to create a seamless 360-degree wrapping design, discarding the inaccurate and uncertain process of drawing over photographs of you. This enables an anatomically very tight fit, getting even closer to a natural “born with it” kind of aesthetic, which is one of the most important factors to me in every design I have ever made.'
+		},
+		{
+			title: 'Silhouette',
+			text: 'Raw compositions are explored. The goal is to use simple shapes to establish flow and explore all possible varieties of it. This is the equivalent to gesture drawing, the first critical step to an energetic finished work. It is rough, and raw.'
+		},
+		{
+			title: 'Draft',
+			text: 'After selecting a flow, the sketch is brought to life with some precision edges, pattern sampling, and value painting. It’s not as sharp as the tattoo will be, but it creates the illusion of a finished product. Here is where we make a decision to continue development, or to try a new idea. Who knows, maybe we’ll come back around to this one after some exploration!'
+		},
+		// Review, Development, Stencil: Claude's filler from CLAUDE.md, rewrite.
+		{
+			title: 'Review',
+			text: 'You sign off on the composition. This is the composition lock: from here I develop the design solo and send you progress updates.',
+			lock: true
+		},
+		{
+			title: 'Development and finalization',
+			text: 'Detail rendering on your scanned form. Tattooing is scheduled.'
+		},
+		{
+			title: 'Stencil',
+			text: 'Because we designed in 3D, the stencil follows your body as designed. It is tested on the skin for fit before we begin.'
+		},
+		{ title: 'Tattoo' }
+	];
 </script>
 
-<Svelvet height={1600} translation={{ x: 400, y: 48 }} fixedZoom disableSelection locked>
-
-	<Node id="start" position={{ x: -200, y: 0 }} dynamic connections={['consu']}>
-		<article>
-			<div class="node-content">
-				<h4>Start</h4>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="consu" position={{ x: 0, y: 200 }} dynamic connections={['silho']}>
-		<article>
-			<Anchor input />
-			<div class="node-content">
-				<h4>Consultation</h4>
-				<p>Goals and reference exchange.</p>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="silho" position={{ x: 0, y: 375 }} dynamic connections={['sil01', 'sil02', 'sil03']}>
-		<article>
-			<Anchor input />
-			<div class="node-content">
-				<h4>Silhouette</h4>
-				<p>
-					A ratio of darkness is decided, and raw compositions are explored over a photo or directly
-					onto the body with a marker. The goal is to use very simple shapes to establish flow and
-					to explore all possibilities. This is the equivalent of gesture drawing, the critical
-					first step to an energetic finished work. It is rough, and raw.
-				</p>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="sil01" position={{ x: -200, y: 620 }} dynamic>
-		<article>
-			<Anchor input />
-			<div class="node-content document">
-				<h4>Silhouette 01</h4>
-			</div>
-		</article>
-	</Node>
-
-	<Node id="sil02" position={{ x: 0, y: 620 }} dynamic connections={['rendr']}>
-		<article>
-			<Anchor id="consu-in" input direction="north" />
-			<div class="node-content document">
-				<h4>Silhouette 02</h4>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="sil03" position={{ x: 200, y: 620 }} dynamic>
-		<article>
-			<Anchor id="consu-in" input direction="north" />
-			<div class="node-content document">
-				<h4>Silhouette 03</h4>
-			</div>
-		</article>
-	</Node>
-
-	<Node id="rendr" position={{ x: 0, y: 875 }} dynamic connections={['variA', 'variB']}>
-		<article>
-			<Anchor input />
-			<div class="node-content">
-				<h4>Render A</h4>
-				<p>
-					After finding a dominant flow, the design is brought to life either as a draft or a final
-					design that can be tattooed/ Precise drawing, pattern sampling, and value painting takes
-					place here.
-				</p>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="variA" position={{ x: -100, y: 1125 }} dynamic>
-		<article>
-			<Anchor input />
-			<div class="node-content document">
-				<h4>Varient A</h4>
-			</div>
-		</article>
-	</Node>
-
-	<Node id="variB" position={{ x: 100, y: 1125 }} dynamic connections={['stenc']}>
-		<article>
-			<Anchor input />
-			<div class="node-content document">
-				<h4>Varient B</h4>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="stenc" position={{ x: -100, y: 1350 }} dynamic>
-		<article>
-			<Anchor input />
-			<Anchor input />
-			<div class="node-content document">
-				<h4>Stencil</h4>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-	<Node id="fit" position={{ x: 100, y: 1350 }} dynamic connections={['stenc']}>
-		<article>
-			<div class="node-content">
-				<h4>Fitment</h4>
-				<p>Design is brought to the skin to test for fitment and overall impression.</p>
-			</div>
-			<Anchor output />
-		</article>
-	</Node>
-
-</Svelvet>
+<ol class="flowchart">
+	{#each steps as step}
+		<li class:lock={step.lock}>
+			<h4>{step.title}</h4>
+			{#if step.text}<p>{step.text}</p>{/if}
+		</li>
+	{/each}
+</ol>
 
 <style>
-	:root {
-		--anchor-border-width: 0;
-		--anchor-width: 6px;
-		--anchor-height: 6px;
-		--anchor-color: var(--bg-color);
-		--node-shadow: 0;
+	.flowchart {
+		--gap: 4rem;
+		--arrow-x: 50%; /* arrow position within each card */
+		display: flex;
+		flex-direction: column;
+		gap: var(--gap);
+		list-style: none;
+		margin: 0 auto;
+		max-width: 900px;
+		padding: var(--padding) var(--margin);
 	}
 
-	.document {
-		aspect-ratio: 1 / 1;
-	}
-
-	article {
-		align-items: center;
+	li {
 		backdrop-filter: blur(8px);
-		background: none;
 		border: 1px solid var(--text-color);
 		color: var(--text-color);
-		margin: 0;
-		max-width: 600px;
-		position: relative;
-	}
-
-	article > .node-content {
 		display: flex;
 		flex-direction: column;
 		gap: 1.2em;
 		padding: calc(var(--padding) * 0.9) var(--padding);
+		position: relative;
 	}
 
-	article > .node-content > :is(h4, p) {
-		margin: 0;
+	li :is(h4, p) {
 		line-height: 1.5em;
+		margin: 0;
+	}
+
+	li.lock {
+		background: var(--bg-color2);
+		border-width: 3px;
+	}
+
+	/* Arrow to the next step: line (::after) + head (::before) */
+	li:not(:last-child)::after {
+		background: var(--text-color);
+		content: '';
+		height: var(--gap);
+		left: var(--arrow-x);
+		position: absolute;
+		top: 100%;
+		width: 1px;
+	}
+
+	li:not(:last-child)::before {
+		border: solid var(--text-color);
+		border-width: 0 1px 1px 0;
+		content: '';
+		height: 10px;
+		left: var(--arrow-x);
+		position: absolute;
+		top: calc(100% + var(--gap) - 7px);
+		transform: translateX(-50%) rotate(45deg);
+		width: 10px;
+	}
+
+	/* Desktop: zigzag. Cards are 60% wide, so the container's center line
+	   sits at 5/6 of a left card and 1/6 of a right card. Arrows run down that line. */
+	@media (min-width: 769px) {
+		li {
+			width: 60%;
+		}
+		li:nth-child(odd) {
+			--arrow-x: 83.33%;
+		}
+		li:nth-child(even) {
+			--arrow-x: 16.67%;
+			align-self: flex-end;
+		}
 	}
 </style>

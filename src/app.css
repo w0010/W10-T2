@@ -1,0 +1,200 @@
+/* W10 design system (v11). Dark only. Every size is in --u (columns) or --row (lines). */
+
+@font-face { font-family: 'iA Writer Duospace'; src: local('iA Writer Duospace'), url('/fonts/ia-writer-duo-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'iA Writer Duospace'; src: local('iA Writer Duospace Italic'), url('/fonts/ia-writer-duo-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'iA Writer Duospace'; src: local('iA Writer Duospace Bold'), url('/fonts/ia-writer-duo-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'iA Writer Duospace'; src: local('iA Writer Duospace Bold Italic'), url('/fonts/ia-writer-duo-latin-700-italic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
+/* letter-spaced labels only: true monospace, so W and M stay in their cells (Duospace widens them) */
+@font-face { font-family: 'IBM Plex Mono'; src: local('IBM Plex Mono'), url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Altoma'; src: local('Altoma'), url('/fonts/Altoma.woff2') format('woff2'); font-display: swap; }
+/* DSEG7 Classic (SIL Open Font License), by Keshikan: a seven-segment display face, like a clock radio's.
+   The codec's frequency readout only (CodecMeter.svelte). */
+/* TRIAL (Dec 2026): upright. The italic file is still in static/fonts; swap the filename to go back. */
+@font-face { font-family: 'DSEG7'; src: url('/fonts/dseg7-classic-regular.woff2') format('woff2'); font-display: swap; }
+/* Gelasio (SIL Open Font License), from Fontsource: drawn to stand in for Georgia, same widths. Only fetched on
+   devices that don't have Georgia (Android, mainly). Section headings: see h3 below. */
+@font-face { font-family: 'Gelasio'; src: url('/fonts/gelasio-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+/* Registered so they compute once, at the root, from the body font: an h1 at 96px still
+   inherits the body's 9.6px / 24px instead of re-measuring 1ch / 1lh in its own font. */
+@property --u { syntax: '<length>'; inherits: true; initial-value: 9.6px; }
+@property --row { syntax: '<length>'; inherits: true; initial-value: 24px; }
+
+:root {
+	--bg: #0b0d0d;
+	--text: #e6f2ef;
+	--accent: #8fe3d0;
+	--dim: #6f807d;
+	--rule: #4d786f;
+	--lock: #ff5a4a; /* the composition lock only */
+	--glass: rgb(11 13 13 / 0.6);
+	/* HALATION: the edge optical film titles have (the reference: Rocky's opening credits, 1976).
+	   A title was burned onto the picture as extra light, slightly out of focus. In the letter's body that light
+	   swamps the scene: white. At the soft edge there is only a little of it, so it doesn't replace the scene's
+	   colour, it adds to it: the edge is the background's own colour, brighter and more saturated. (In Rocky the
+	   scene is a blue night street, so the fringe is vivid blue.) Here the scene is the site's teal, so the fringe
+	   is that teal pushed to full saturation. Layers, inside out: a hair of the type's own colour (softens the
+	   edge), a tight saturated rim, a wide dim bloom. Used on headings (h1–h3). Set to none to turn it off. */
+	/* letter-spacing of the two heading faces, each set once here: the display face (h1, h2) and Georgia capitals
+	   (h3, the mobile menu, the home statement). em is measured where it is used. */
+	--track-display: 0.07em;
+	--track-heading: 0.03em;
+	--halation: 0 0 1px rgb(230 242 239 / 0.65), 0 0 3px rgb(60 255 215 / 0.7), 0 0 10px rgb(0 255 200 / 0.34), 0 0 28px rgb(0 255 200 / 0.13);
+	--grid-line: rgb(143 227 208 / 0.06); /* the drawn grid behind every section (Section.svelte); transparent = off */
+	/* Trimmed corner for chips and buttons: bottom-right, ½ row up × 1u across (a little steeper than 45°). Cut boxes
+	   pad 2u on the right (1u left), so the cut's inner corner stays a full letter clear of the text.
+	   clip-path: var(--cut). An outlined box also layers var(--cut-line) into its background: it redraws the outline
+	   along the diagonal, in currentColor. Gradients don't anti-alias hard stops, so a hard 1px band breaks up or
+	   doubles depending on where it lands; this one is a soft ramp (cut edge → peak ¾px in → gone at 1½px), which
+	   reads as 1px at any sub-pixel position. */
+	--cut: polygon(0 0, 100% 0, 100% calc(100% - var(--row) / 2), calc(100% - var(--u)) 100%, 0 100%);
+	--cut-line: linear-gradient(to top left, transparent 50%, currentColor calc(50% + 0.75px), transparent calc(50% + 1.5px)) right bottom / var(--u) calc(var(--row) / 2) no-repeat;
+	--skull-shadow: var(--bg); /* the Contact skulls' unlit mass (block mode) */
+
+	--font: 'iA Writer Duospace', 'IBM Plex Mono', ui-monospace, monospace; /* same metrics */
+	--font-display: 'Altoma', serif;
+	--font-heading: Georgia, 'Gelasio', 'Times New Roman', serif; /* h3: Georgia where the device has it, its stand-in Gelasio where not */
+	--font-tracked: 'IBM Plex Mono', ui-monospace, monospace; /* text letter-spaced by 1u (the wordmark) */
+
+	/* The grid. Change the body size or line height here and all spacing follows. */
+	font: 16px/1.5 var(--font);
+	--u: 1ch; /* 9.6px: one character */
+	--row: 1lh; /* 24px: one line */
+
+	/* Chrome geometry (Figma v11, in grid units) */
+	--edge: calc(4 * var(--u)); /* viewport edge → side rules */
+	--wing: calc(36 * var(--u)); /* band wings = tape width */
+	--head: calc(2 * var(--row)); /* header and footer height */
+	/* Touch targets are 2 rows tall: 48px, the size Google's guidelines ask for, at full size and on compact screens
+	   (a row is 24px on both). A button is drawn that tall (Button.svelte). A one-row text link keeps its drawn size
+	   and reaches ½ row above and below through a pseudo-element: inset: var(--tap) 0. */
+	--tap: calc(var(--row) / -2);
+	--band-top: calc(var(--row) / 4); /* header band: centre line */
+	--bevel: calc(1.5 * var(--row)); /* 45° step between centre and wings */
+	--band-low: calc(var(--band-top) + var(--bevel)); /* header band: wings */
+	/* Content (text and images) stays this far inside each side rule: 2× the edge, which clears the ruler's % labels.
+	   Images may run under the tape up to this line; text keeps clear of the tape. */
+	--gutter: calc(2 * var(--edge));
+	/* screen edge → content, per side (the frame's padding; full-bleed media undo it) */
+	--inset-l: calc(var(--edge) + 1px + var(--gutter));
+	--inset-r: calc(var(--edge) + 1px + var(--gutter));
+	/* Dock row: the tape's first label line (under the status box: band + ¼ row + 5 rows + ¼ row + border, then 1 row).
+	   Every section's tag sits here when the section is at the top of the screen. */
+	--dock: calc(var(--band-low) + 6.5 * var(--row) + 1px);
+
+	color-scheme: dark;
+	background: var(--bg);
+	color: var(--text);
+
+	/* ponytail: aliases for pre-v11 components; delete once Header/Footer/pages are rebuilt */
+	--text-color: var(--text);
+	--bg-color: var(--bg);
+	--bg-color2: var(--bg);
+	--neon-color: var(--accent);
+	--faded-color: rgb(143 227 208 / 0.25);
+	--dark: var(--bg);
+	--light: var(--text);
+	--grey: var(--dim);
+	--margin: 0; /* the frame's --gutter owns side spacing now */
+	--padding: 0;
+	--gap: calc(2 * var(--row));
+	--header-height: calc(4 * var(--row));
+}
+
+/* RESPONSIVE: two layouts, one breakpoint (1200px). Every layout rule in the site uses these two queries and no other:
+     @media (min-width: 1200px)   DESKTOP: tape, nav links in the header band, glass text boxes, reticle.
+     @media (max-width: 1199px)   COMPACT (phones and tablets): scroll box, [ MENU ], fixed footer.
+   Type size changes at the same line, with the layout:
+     DESKTOP is drawn on a canvas 150u wide (1440px at 16px: header nav between the band's wings, a 60u text box
+     beside the tape, About's two columns). A narrower desktop window scales the type down so the screen is still
+     150u wide (13.3px at 1200), which keeps every measure of the design fitting, instead of adding breakpoints.
+     COMPACT is 14px type on the full-size 24px row (1u = 8.4px), so lines run longer than 3–5 words on a phone and
+     two rows are still a 48px touch target.
+   Content that only has to fit its own width (gallery columns, the readout's stacked labels) is not a layout
+   rule: it uses a container query or its own small max-width, and never changes the chrome. */
+@media (min-width: 1200px) {
+	:root { font-size: min(16px, 100vw / 90); } /* 150u × 0.6em per u = 90em across */
+}
+@media (max-width: 1199px) {
+	/* asymmetric. No left rule: the bands run off the left screen edge and content starts 1u in.
+	   The right rule sits 1u from the edge, content 3u inside it (clear of the ticks). */
+	:root { font-size: 14px; line-height: 24px; --edge: var(--u); --gutter: calc(3 * var(--u)); --inset-l: var(--u); --dock: calc(var(--head) + var(--row) / 2); } /* dock: the scroll box's first label row */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: var(--head); }
+
+body {
+	margin: 0;
+	counter-reset: section -1; /* first section is 00 */
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+/* Headings may break the columns, never the rows: line height snaps up to whole rows. */
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1; line-height: round(up, 1em, var(--row)); text-shadow: var(--halation); }
+/* the display face is drawn tight; a little air between its letters. Browsers switch ligatures off as soon as
+   letter-spacing is set, which broke the face's joined "tt", so they are asked for again by name. */
+h1, h2 { letter-spacing: var(--track-display); font-feature-settings: 'liga', 'clig'; }
+h1 { font-size: clamp(48px, 12vw, 96px); } /* 4 rows at full size */
+/* h3, section headings: Georgia. A plain, sturdy serif: warm, and its wide round O matches the display face's O
+   in proportion, so it reads as that face's calm relative. Capitals, slightly spaced, like the display face.
+   2 rows a line. (Tried and dropped: Bodoni, closer in contrast but too thin; the display face itself, loud at
+   every level; pixel-doubled body type, PixelText.svelte.) */
+h3 { font-family: var(--font-heading); font-size: min(calc(1.5 * var(--row)), 9.4vw); /* 9.4vw: the longest (Biomechanical) fits a 320px phone */ line-height: calc(2 * var(--row)); text-transform: uppercase; letter-spacing: var(--track-heading); }
+h2, .h2 { font-size: clamp(26px, 7vw, 64px); } /* 3 rows. Inner pages: <h1 class="h2"> (one h1 per page, hero-sized only on home) */
+
+p { margin: 0 0 var(--row); }
+a { color: inherit; }
+strong, b { font-weight: 700; font-style: italic; }
+img { display: block; max-width: 100%; }
+figure { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* Sections stack in their own layers, Contact lowest, so its skull can reach up under the section before it. */
+main > section { position: relative; z-index: 1; }
+main > #contact { z-index: 0; }
+
+/* Section numbers come from document order: reorder sections, numbers follow (see Section.svelte). */
+section[data-tag] { counter-increment: section; }
+
+/* Text treatments */
+.dim { color: var(--dim); }
+.micro { font-size: 12px; line-height: calc(var(--row) / 2); } /* scale marks and readouts only */
+.hl { background: var(--accent); color: var(--bg); padding: 0 var(--u); }
+.glass { background: var(--glass); backdrop-filter: blur(8px); }
+/* the page background: always behind everything and never hit by the pointer (the fade's opacity would otherwise
+   lift it into its own stacking layer above the page) */
+#polyspace { position: fixed; inset: 0; z-index: -1; pointer-events: none; transition: opacity 0.4s; }
+html.bg-paused #polyspace { opacity: 0; } /* $lib/scene.ts: a foreground 3D scene is on screen */
+.dither { filter: url(#dither); will-change: transform; } /* Dither.svelte; own layer so scrolling doesn't re-filter */
+
+/* readout: a DOS table, one fact per row */
+.readout { display: grid; grid-template-columns: calc(14 * var(--u)) 1fr; margin: 0; }
+.readout dt,
+.readout dd { margin: 0; padding: calc(var(--row) / 4) 0 calc(var(--row) / 4 - 1px); border-bottom: 1px solid var(--rule); } /* −1px: the rule is part of the 1½ rows, so rows stay on the grid */
+.readout dt { color: var(--dim); text-transform: uppercase; }
+.readout a { position: relative; display: inline-block; color: var(--accent); text-decoration: none; }
+.readout a::after { content: ''; position: absolute; inset: var(--tap) 0; } /* 2-row touch target */
+/* compact (touch) screens: a row holding a link is 2 rows tall, so two links in neighbouring rows are each a full
+   touch target */
+@media (max-width: 1199px) {
+	.readout dd:has(a), .readout dt:has(+ dd a) { padding: calc(var(--row) / 2) 0 calc(var(--row) / 2 - 1px); }
+}
+/* phones: the label sits over its value instead of beside it (14u of label left the values 2–3 words wide) */
+@media (max-width: 599px) {
+	.readout { grid-template-columns: 1fr; }
+	.readout dt { border-bottom: 0; padding-bottom: 0; }
+}
+
+
+/* Buttons side by side: 2u of ground (filled blocks must never touch); stacked: a full row. */
+.actions { display: flex; flex-wrap: wrap; gap: var(--row) calc(2 * var(--u)); }
+
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+	html { scroll-behavior: auto; }
+	*, *::before, *::after { transition: none !important; animation: none !important; }
+}

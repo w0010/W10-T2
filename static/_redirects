@@ -1,0 +1,22 @@
+# Old Squarespace addresses → their new pages, so links and search results from the old site keep working.
+# Read by the host (Cloudflare Pages / Netlify format): old path, new path, 301 = moved for good.
+/home               /              301
+/new-index          /              301
+/updates            /              301
+/thank-you          /              301
+/workflow           /appointments  301
+/care               /appointments  301
+/photo-guide        /appointments  301
+/cyberpunk          /portfolio     301
+/illustrative       /portfolio     301
+/designs            /portfolio     301
+/nft                /portfolio     301
+/makers-place       /portfolio     301
+/w10-human          /portfolio     301
+/w10-human-gallery  /portfolio     301
+/ares               /portfolio     301
+/event-horizon      /portfolio     301
+/geo-wraith         /portfolio     301
+/viper-ii           /portfolio     301
+/anti-entropy       /portfolio     301
+/out-for-lunch      /portfolio     301

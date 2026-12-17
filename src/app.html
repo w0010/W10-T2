@@ -5,9 +5,16 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<link rel="icon" href="%sveltekit.assets%/favicon.png" />
-    <link rel="stylesheet" href="https://use.typekit.net/pha7yfy.css" />
-	<link rel="stylesheet" href="/global.css">
-	<title>Wooten Tattoo</title>
+	<!-- First load: the page content is held invisible until Dissolve.svelte forms it out of characters.
+	     Runs before the first paint. If that component never starts (script blocked or failed), the content
+	     shows after 4 s. Skipped for reduced motion. -->
+	<script>
+		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			document.documentElement.style.setProperty('--dissolve', '0');
+			setTimeout(function () { if (!window.__dissolved) document.documentElement.style.removeProperty('--dissolve'); }, 4000);
+		}
+	</script>
+	<noscript><style>:root { --dissolve: 1 !important; }</style></noscript>
 	%sveltekit.head%
 </head>
 

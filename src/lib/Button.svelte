@@ -1,82 +1,41 @@
-<!-- Buttons.svelte -->
+<!-- Button.svelte: [ LABEL GLYPH ] as a filled block, 2 rows tall (a full touch target). Where it sits in a line of
+     text (the status box) the parent sets --btn-h: var(--row) and it is 1 row, reaching ½ row each way to touch.
+     Glyph follows the href:
+     > another page, >> external (opens a new tab), v within this page. Pass glyph="^" to point up. -->
 <script lang="ts">
-	export let tfPopup = '';
+	import type { Snippet } from 'svelte';
+
+	let { href, glyph, children }: { href: string; glyph?: string; children?: Snippet } = $props();
+
+	const external = $derived(/^https?:/.test(href));
+	const g = $derived(glyph ?? (external ? '>>' : href.startsWith('#') ? 'v' : '>'));
 </script>
 
-<button data-tf-popup={tfPopup}>
-	<span>
-		<slot />
-	</span>
-	<svg class="corner"
-		><path d="M0,8 L0,0 L8,0" stroke="var(--text-color)" stroke-width="2" fill="none" /></svg
-	>
-	<svg class="corner"
-		><path d="M0,0 L8,0 L8,8" stroke="var(--text-color)" stroke-width="2" fill="none" /></svg
-	>
-	<svg class="corner"
-		><path d="M0,0 L0,8 L8,8" stroke="var(--text-color)" stroke-width="2" fill="none" /></svg
-	>
-	<svg class="corner"
-		><path d="M0,8 L8,8 L8,0" stroke="var(--text-color)" stroke-width="2" fill="none" /></svg
-	>
-</button>
+<a class="btn" {href} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}
+	>{@render children?.()} <span aria-hidden="true">{g}</span></a
+>
 
 <style>
-	button {
-		align-self: center;
-		background: none;
-		border: none;
-		cursor: pointer;
-		display: flex;
-		font-variation-settings: 'wght' 600, 'wdth' 100, 'slnt' 0;
-		padding: 9px;
+	.btn {
+		display: inline-block;
 		position: relative;
+		isolation: isolate;
+		--h: var(--btn-h, calc(2 * var(--row)));
+		line-height: var(--h);
+		padding: 0 calc(3 * var(--u)) 0 calc(2 * var(--u)); /* 1u more on the right: clear of the cut */
+		color: var(--bg);
+		font-weight: 700;
+		font-style: italic;
+		text-transform: uppercase;
+		text-decoration: none;
+		white-space: nowrap;
 	}
-
-	button span {
-		backdrop-filter: blur(8px);
-		border: 2px solid var(--neon-color);
-		border-radius: 7px;
-		box-shadow: 0 0.5em 2.5em var(--faded-color), 0 0 0.5em var(--neon-color),
-			0 0 0.1em var(--neon-color), inset 0 0.5em 1.75em var(--faded-color),
-			inset 0 0 0.5em var(--neon-color), inset 0 0 0.1em var(--neon-color);
-		color: var(--text-color);
-		font-family: var(--font);
-		font-size: 1.5em;
-		font-variation-settings: 'wght' 600, 'wdth' 100, 'slnt' 0;
-		letter-spacing: 0.03em;
-		padding: 0.75em 0.85em 0.65em 0.85em;
-		transition: ease 250ms;
-	}
-
-	button span:hover {
-		background: var(--faded-color);
-	}
-
-	svg.corner {
-		position: absolute;
-		overflow: visible; /* makes sure the glow is not cut-off */
-		width: 8px;
-		height: 8px;
-	}
-
-	svg.corner:nth-of-type(1) {
-		top: 0;
-		left: 0;
-	}
-
-	svg.corner:nth-of-type(2) {
-		top: 0;
-		right: 0;
-	}
-
-	svg.corner:nth-of-type(3) {
-		bottom: 0;
-		left: 0;
-	}
-
-	svg.corner:nth-of-type(4) {
-		bottom: 0;
-		right: 0;
-	}
+	/* the block: a layer of its own, so its cut corner (var(--cut)) doesn't also clip the touch target below */
+	.btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); clip-path: var(--cut); }
+	/* the touch target is 2 rows whatever the drawn height */
+	.btn::after { content: ''; position: absolute; inset: min(0px, calc((var(--h) - 2 * var(--row)) / 2)) 0; }
+	.btn:hover,
+	.btn:focus-visible { color: var(--accent); }
+	.btn:hover::before,
+	.btn:focus-visible::before { background: var(--cut-line); outline: 1px solid var(--accent); outline-offset: -1px; }
 </style>

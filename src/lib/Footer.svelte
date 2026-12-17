@@ -1,105 +1,44 @@
+<!-- Footer.svelte: in flow at the page end, transparent (nothing scrolls under it). The fixed side rules stop at its
+     wings (+layout measures where it starts).
+     Mirrors the header band. The seal :職人気質 (shokunin katagi, the craftsman's spirit)
+     mirrors the wordmark: wordmark top-left, seal bottom-right, where a print's maker stamps it.
+     Phones/tablets: fixed, the bottom of the screen's bezel (the header mirrored); the scroll box's stacked section
+     labels end on the seal's row. -->
+<script lang="ts">
+	import Band from './Band.svelte';
+	const SEAL = ['職', '人', '気', '質'];
+</script>
+
 <footer>
-	<h2>Contact</h2>
-	<abbr title="Wooten Tattoo">W10-T2 <span>Tech-Noir Biomechanica</span></abbr>
-	<div class="foot">
-		<div class="question"><p>Have a tattoo in mind?</p></div>
-		<div class="answer"><button data-tf-popup="Ov6ioB7j">Contact</button></div>
-		<script src="//embed.typeform.com/next/embed.js"></script> 
-	</div>
-	<div class="shokunin">職人気質</div>
+	<div class="band"><Band flip /></div>
+	<span class="copy">© {new Date().getFullYear()} B.E.WOOTEN</span>
+	<span class="seal" lang="ja" title="職人気質 · shokunin katagi · the craftsman's spirit"
+		>:{#each SEAL as c}<b>{c}</b>{/each}</span
+	>
 </footer>
 
 <style>
 	footer {
-		display: flex;
-		flex-direction: column;
-		height: calc(100vh - var(--header-height));
-	}
-
-	footer > :is(abbr, h2) {
-		margin-left: var(--margin);
-		margin-right: var(--margin);
-		padding-left: var(--padding);
-		padding-right: var(--padding);
-	}
-
-	footer abbr {
-		font-size: 2.5em;
-		font-variation-settings: 'wght' 900, 'wdth' 200, 'slnt' 0;
-		text-decoration: none;
-	}
-	
-	footer abbr span {
-		display: block;
-		font-size: 12px;
-		font-variation-settings: 'wght' 500, 'wdth' 100, 'slnt' 0;
-		letter-spacing: 0.42vw;
-		text-transform: uppercase;
-	}
-	
-	.foot {
-		display: flex;
-		flex-direction: column-reverse;
-		flex-grow: 1;
 		position: relative;
+		z-index: 80; /* above the falloff (+layout), which stays fixed to the screen's bottom edge */
+		height: var(--head);
 	}
+	.band { position: absolute; top: 0; left: var(--edge); right: var(--edge); height: var(--bevel); }
 
-	.question {
-		--bevel: 2.65rem;
-		background: var(--bg-color2);
-		clip-path: polygon(
-			0% 0%,
-			30% 0%,
-			calc(30% + var(--bevel)) var(--bevel),
-			calc(70% - var(--bevel)) var(--bevel),
-			70% 0%,
-			100% 0%,
-			100% 100%,
-			0% 100%
-		);
-		padding-top: 5vh;
-		padding-bottom: 1vh;
-		text-align: center;
-	}	.question p {
-		font-variation-settings: 'wght' 600, 'slnt' -10;
-		padding: 0;
+	.copy,
+	.seal {
+		position: absolute;
+		top: calc(var(--row) / 2);
 	}
-	
-	.answer {
-		align-items: center;
-		display: flex;
-		justify-content: center;
-		height: 100%;
-	}
+	.copy { left: calc(var(--edge) + 2 * var(--u)); color: var(--dim); }
 
-	.answer button {
-		background: none;
-		border: none;
-		color: var(--text-color);
-		font-family: var(--font);
-		font-size: calc(12px + 5vmin);
-		font-variation-settings: 'wght' 800, 'wdth' 100, 'slnt' 0;
-		letter-spacing: 0.02em;
-		padding: 12px;
-		text-transform: uppercase;
-		transition: font-variation-settings 333ms ease-in-out;
-	}
-	
-	.answer button:hover {
-		cursor: pointer;
-		font-variation-settings: 'wght' 900, 'wdth' 200, 'slnt' -10;
-		transition: font-variation-settings 333ms ease-in-out;
-	}
+	/* CJK glyphs take two cells, as in a terminal, so the seal stays on the columns */
+	.seal { right: calc(var(--edge) + 2 * var(--u)); color: var(--accent); }
+	.seal b { display: inline-block; width: calc(2 * var(--u)); text-align: center; font-weight: 400; font-style: normal; }
 
-	.shokunin {
-		background-color: var(--bg-color2);
-		border-top: 1px dotted var(--text-color);
-		color: var(--text-color);
-		font-size: 12px;
-		letter-spacing: 0.12em;
-		padding-top: 8px;
-		padding-bottom: 11px;
-		margin: 0;
-		text-align: center;
+	@media (max-width: 1199px) {
+		footer { position: fixed; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); }
+		.band { top: calc(var(--head) - var(--band-low)); left: 0; } /* mirror of the header: centre line ¼ row off the edge */
+		.copy { display: none; }
 	}
 </style>
