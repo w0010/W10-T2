@@ -1,0 +1,11 @@
+// Cloudflare's deploy settings: the site is the plain files `npm run build` writes to build/.
+// "name" must match the project's name in the Cloudflare dashboard.
+{
+	"name": "w10-t2",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./build",
+		// an address that doesn't exist gets build/404.html; old Squarespace addresses are in static/_redirects
+		"not_found_handling": "404-page"
+	}
+}
