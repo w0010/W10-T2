@@ -152,7 +152,7 @@
 <style>
 	/* Phones and tablets: the page opens on the photo, then the title card (on desktop they sit side by side) */
 	@media (max-width: 1199px) {
-		main :global(section:first-of-type > .figure) { order: -1; margin: 0 0 calc(3 * var(--row)); }
+		main :global(section:first-of-type > .figure) { order: -1; margin: 0 0 calc(1.25 * var(--row)); } /* with the name's own leading, the same gap to its letters as on Home */
 	}
 
 	/* Biography (desktop): two columns with a rule between them, like a printed spread, in a box centred on the

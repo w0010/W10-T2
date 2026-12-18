@@ -213,6 +213,9 @@
 	.tag { bottom: calc(100% + var(--tag-gap) - var(--row) / 4); } /* half a row tall, centred on the gap line */
 	.info { top: calc(100% + var(--row) / 4); }
 	.num::before { content: counter(section, decimal-leading-zero) ' '; }
+	/* a page's first section carries no tag (and no label in the tape): the header and the page's own title already
+	   say where you are */
+	section:first-of-type .tag { display: none; }
 	/* phones/tablets: the tag is the section's heading chip, a full row tall, the same chip as the scroll box's
 	   docked label (Tape.svelte), and it scrolls with the page like any content. When it reaches the row under the
 	   header the docked label takes over in the same spot and this one hides (data-docked, set by Tape.svelte). */

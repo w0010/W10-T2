@@ -81,7 +81,9 @@
 				const r = (t ?? el).getBoundingClientRect();
 				return { el, n, tag: el.dataset.tag ?? '', ty0: (t ? r.top + r.height / 2 : r.top) + scrollY, tx: t ? r.right : r.left };
 			})
-			.filter((s) => narrow || !s.el.hasAttribute('data-minor'));
+			// A page's first section (00) gets no label, here or on the section itself: at the top of a page the header
+			// and the page's own title already say where you are. The index starts at 01.
+			.filter((s) => s.n > 0 && (narrow || !s.el.hasAttribute('data-minor')));
 	}
 
 	const N = $derived(secs.length);
@@ -104,7 +106,7 @@
 	const current = $derived(
 		narrow
 			? y >= max - 1 ? N - 1 : tagY.reduce((c, ty, i) => (ty <= headRow + 1 ? i : c), -1) // page end: the last section
-			: y >= max - 1 ? N - 1 : tagY.reduce((c, ty, i) => (i === 0 || ty < H ? i : c), 0)
+			: y >= max - 1 ? N - 1 : tagY.reduce((c, ty, i) => (ty < H ? i : c), -1) // none while only the first section shows
 	);
 	// narrow: a section whose tag has reached the header row is named by the docked label, so its own tag hides
 	$effect(() => secs.forEach((s, i) => s.el.toggleAttribute('data-docked', narrow && i <= current)));
