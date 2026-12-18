@@ -172,7 +172,7 @@
 	afterNavigate(() => tick().then(measure));
 </script>
 
-<svelte:window bind:scrollY={y} onresize={measure} onpointermove={move} onpointerup={() => (dragging = false)} />
+<svelte:window bind:scrollY={y} onresize={measure} onpointermove={move} onpointerup={() => (dragging = false)} onpointercancel={() => (dragging = false)} />
 
 <aside class="tape" class:hover aria-label="Page index" bind:this={tapeEl}>
 	<div class="status" bind:this={status}><Status /></div>
@@ -211,7 +211,7 @@
 
 		<div class="marker" class:ride style={ride ? `top: ${top}px; --travel: ${track}px` : `top: ${top + (track * y) / max}px`} role="slider" tabindex="-1"
 			aria-label="Scroll position" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
-			onpointerdown={(e) => { dragging = true; setHover(true); e.preventDefault(); }}>
+			onpointerdown={(e) => { dragging = true; setHover(true); e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); }}>
 			<span class="chip">{pad(pct)}</span><i></i>
 		</div>
 	{/if}
@@ -303,6 +303,9 @@
 		cursor: grab;
 		touch-action: none;
 	}
+	/* Dragging the chip scrolls the page by script. touch-action: none stops the browser from also treating the
+	   finger's drag as a normal scroll of the page: the two fought each other, and the page jumped end to end. */
+	.marker { touch-action: none; }
 	/* moved by the page's own scroll, from its start to --travel at the page's end (set in the markup) */
 	.ride { animation: ride linear both; animation-timeline: scroll(root block); }
 	@keyframes ride { to { translate: 0 var(--travel); } }
