@@ -67,7 +67,8 @@
 		flat = false,
 		regions,
 		mirror = true,
-		avoid = 0
+		avoid = 0,
+		floor = 0
 	}: {
 		mode?: Mode;
 		hover?: boolean; // the button: loosens the rings and replays the animation
@@ -83,7 +84,8 @@
 		// Unset = `mode` everywhere.
 		regions?: [Mode, Mode, Mode, Mode];
 		mirror?: boolean; // true = facing left (mirrored), false = facing right (as shot in Blender)
-		avoid?: number; // phones: px from the canvas top that the skull must stay below (the text box's bottom)
+		avoid?: number; // phones: px from the canvas top that the skull must stay below (the text's bottom)
+		floor?: number; // phones: px from the canvas top that the skull must stay above (the button's top); 0 = the footer
 		flat?: boolean; // lab only: show the grain over the whole frame at mid light, without the skull
 	} = $props();
 
@@ -119,7 +121,7 @@
 		if (!hover) loosen(false);
 	});
 	$effect(() => {
-		void [mode, center, h.current, background, minutiae.flat(), JSON.stringify(print), flat, regions?.join(), mirror, avoid];
+		void [mode, center, h.current, background, minutiae.flat(), JSON.stringify(print), flat, regions?.join(), mirror, avoid, floor];
 		kick();
 	});
 	$effect(() => onHover(hover)); // the button replays the animation
@@ -511,11 +513,13 @@ void main() {
 				camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hfov0 / 2) / camera.aspect));
 				camera.setViewOffset(w, fh, 0, fh - ht, w, ht); // also updates the projection
 			} else {
-				// phones: size by height. Skull bottom a row above the footer (the canvas runs a footer under the page
-				// end); its top below the text box with a row to spare.
-				const bottom = ht - 3 * row;
+				// phones: size by height, in the open space between the text above (`avoid`) and the button below
+				// (`floor`), a row clear of each, and centred there. With no floor given it stands a row above the footer
+				// (the canvas runs a footer under the page end).
+				const lo = avoid + row, hi = floor ? floor - row : ht - 3 * row;
 				const fitW = ((w - 4 * row) / ((box.x1 - box.x0) * BLENDER_ASPECT)) * (box.y1 - box.y0); // 2 rows each side
-				const skullH = Math.max(row, Math.min(SKULL_H * fh, bottom - (avoid + row), fitW));
+				const skullH = Math.max(row, Math.min(SKULL_H * fh, hi - lo, fitW));
+				const bottom = floor ? (lo + hi + skullH) / 2 : hi;
 				const F = skullH / (box.y1 - box.y0); // the Blender frame's height on screen
 				frameW = F * BLENDER_ASPECT;
 				const frameTop = bottom - box.y1 * F;

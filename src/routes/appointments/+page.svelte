@@ -3,7 +3,7 @@
      title card is step 01 (the consult) with the booking button, and under it the steps that follow
      (lib/process.ts). Then How it works (the facts,
      with a photo), Questions, shared Contact. No prices, no dashboard link, no composition lock, the scan never a requirement.
-     Brad's own wording is kept where it still fits; lines marked FILLER (Claude) need his OK. -->
+     The copy has been through Brad's pass (Dec 2026). -->
 <script lang="ts">
 	import Section from '$lib/Section.svelte';
 	import Figure from '$lib/Figure.svelte';
@@ -13,25 +13,22 @@
 	import { BOOKING_URL, STUDIO } from '$lib/contact';
 	import { STEPS, STEPS_LINE } from '$lib/process';
 
+	// What the title card doesn't already say (the consult, its length, the channel and pricing are up there), as five
+	// short rows in the order a client meets them. Labels are 8 letters at most, so they fit the phone's label column.
 	const FACTS = [
-		['First step', 'A free 30-minute conversation'],
-		['Channel', 'Phone or Google Meet'],
-		['Pricing', 'Discussed in the conversation'],
-		['Design', 'Drawn for your body, with your input throughout'],
-		['Sit-in', 'Welcome during the early design stages'],
-		['Tattoo days', 'Booked by you, after the conversation'],
-		['Session', 'A full day, about seven hours'],
-		['Large pieces', 'A sleeve usually takes 2 to 5 sessions'],
-		['Deposit', 'Holds each tattoo day; the rest is due at the end of the session']
+		['Design', 'Drawn for your body. You are welcome to sit in during the early stages.'],
+		['Booking', 'You book your tattoo days yourself, after the conversation.'],
+		['Sessions', 'A full day, about six hours. A sleeve usually takes 2 to 5.'],
+		['Deposit', 'Holds each tattoo day; the rest is due at the end of the session.']
 	];
 
 	// Only what the facts table above doesn't already say. The first answer is Brad's own text (it was the "How I
-	// schedule" section); its question, and the other three items, are FILLER (Claude) reusing Brad's drafts.
+	// schedule" section); the other three reuse his drafts.
 	const QUESTIONS = [
-		['When does a design get tattooed?', "I often don't care when a design I'm working on will get tattooed, because I value reworking designs as time goes on. I've only ever known time to improve designs if careful, and so I'm never in a rush to call a design finished. I rather like to wait to see where it wants to go later after the dust settles. But tattooing is not a thing you can toy with once things get real, and so a concise way to allow exploration while staying a path to viability must be met."],
-		["I'm traveling. How does that work?", "We start from a photo of the area you want tattooed. A loose concept is drawn over it and we settle on a direction before you book travel. Plan to arrive a few days before your sessions so we can finish the design together."],
-		['How do I reschedule?', 'At least 14 days ahead, through the client area you get after the conversation. If you have trouble, contact me directly, not the shop.'],
-		['How should I prepare?', "After the conversation you get my client guides: prep, numbing, what to wear, and aftercare."]
+		['When does a design get tattooed?', "I'm never in a rush to call a design finished. I rather like to wait to see where it wants to go later after the dust settles. But tattooing is not a thing you can toy with once things get real, and so a concise way to allow exploration while staying a path to viability must be met."],
+		["I'm traveling. How does that work?", "We start from a photo of the area you want tattooed, or a 3D scan if you can make a quick visit. A loose concept is drawn over it and we settle on a direction before you book tattooing. Plan to arrive a day or so before your session if you wish to review it in person together."],
+		['How do I reschedule?', 'At least 14 days ahead, through the client dashboard link which is sent after our consult. If you have trouble, contact me directly, not the shop.'],
+		['How should I prepare?', "After the conversation you get my client guides: prep, health, mental preparation, what to wear, and aftercare."]
 	];
 
 	const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${STUDIO.name}, ${STUDIO.address}`)}`;
@@ -64,7 +61,7 @@
 		{/snippet}
 	</Section>
 
-	<Section tag="How it works" info="NO PRICES HERE: THEY DEPEND ON THE PROJECT" compact>
+	<Section tag="How it works" compact>
 		<h3>How It Works</h3>
 		<dl class="readout">
 			{#each FACTS as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}
@@ -92,7 +89,6 @@
 		</div>
 	</Section>
 
-	<!-- FILLER (Claude): lead line -->
 	<!-- pitch off: this page's first screen already carries that sentence; here only the lead and the button -->
 	<Contact lead="Still have questions? Ask them in the conversation." pitch={false} />
 </main>
@@ -128,15 +124,20 @@
 	}
 	.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-	/* questions: native expand/collapse, ASCII markers */
+	.readout a { color: var(--accent); text-decoration: none; }
+
+	/* questions: native expand/collapse, ASCII markers. A question is a control, so it is in the accent colour like
+	   every link; its answer is body text, at full strength (dim grey read too dark over the page's busy background) */
 	.faq { border-top: 1px solid var(--rule); }
 	details { border-bottom: 1px solid var(--rule); }
 	/* a question is a touch target in a stack of them, so it is drawn its full 2 rows (½ row above and below the
 	   line; −1px: the rule below is part of the 2 rows) */
-	summary { list-style: none; cursor: pointer; padding: calc(var(--row) / 2) 0 calc(var(--row) / 2 - 1px) calc(3 * var(--u)); position: relative; }
+	summary { list-style: none; cursor: pointer; padding: calc(var(--row) / 2) 0 calc(var(--row) / 2 - 1px) calc(3 * var(--u)); position: relative; color: var(--accent); }
 	summary::-webkit-details-marker { display: none; }
 	summary::before { content: '+'; position: absolute; left: 0; color: var(--accent); }
 	details[open] summary::before { content: '-'; }
-	summary:hover { color: var(--accent); }
-	details p { margin: 0 0 calc(var(--row) / 2) calc(3 * var(--u)); color: var(--dim); }
+	/* only where there is a pointer to hover with: on a touch screen :hover sticks after a tap, and the question
+	   that was just opened would stay white */
+	@media (hover: hover) { summary:hover { color: var(--text); } }
+	details p { margin: 0 0 calc(var(--row) / 2) calc(3 * var(--u)); }
 </style>

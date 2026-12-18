@@ -58,7 +58,6 @@
 		</Section>
 	{/each}
 
-	<!-- FILLER (Claude): lead line -->
 	<Contact lead="See something close to what you have in mind?" />
 </main>
 

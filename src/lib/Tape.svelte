@@ -16,12 +16,12 @@
        about to click it): the tape compresses (and expands back on leave): ticks squeeze from the real scale to the whole page on
        the same track, the scroll offset unwinds, labels glide to their section's rest %, traces fade. One tween.
        The marker never moves between modes. Click a label, or drag the marker.
-     · PHONES/TABLETS (< 1200px): the same index is a reel, the scroll box's section headings. Each label sits exactly
-       on its section's tag (the tag itself is hidden) and scrolls in with its section like any heading. When it
-       reaches the row just under the header it holds there, lit: that row is a one-line readout of where you
-       are. The next label to arrive rolls it out of the row, like a counter wheel. Labels show only in the window
-       between the header and the footer, so nothing waits at, hangs off or touches the screen's borders. The
-       header's own row is the site title's (Header.svelte), which never moves. No status box (it's in the menu), no traces, no hover; the ruler is
+     · PHONES/TABLETS (< 1200px): one label, held in the row just under the header, lit: a one-line readout of
+       where you are. A section's own tag (Section.svelte draws it as the same chip there) scrolls in with its
+       section like any heading, natively: nothing that moves with the page is placed by script, because touch
+       scrolling runs ahead of scripts and a scripted label trails and jitters. When a tag reaches the row under
+       the header, this label takes its name, in the same spot, and the tag is hidden (data-docked on its section).
+       The header's own row is the site title's (Header.svelte), which never moves. No status box (it's in the menu), no traces, no hover; the ruler is
        ticks only, on the right rule.  -->
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
@@ -96,22 +96,18 @@
 	const rest = (i: number) => Math.min(max, Math.max(0, secs[i].ty0 - dock(i))); // scroll that puts the tag on its dock row
 
 	const tagY = $derived(secs.map((s) => s.ty0 - y));
-	// narrow: each label rides its tag until the tag reaches the header row, then stays there. The next one to
-	// arrive pushes it up a row, out of the window (see .index: the window is clipped, so it rolls out of view).
-	// Computed from the last label back, so each knows where the one after it is.
-	const reel = $derived.by(() => {
-		const ys: number[] = [];
-		for (let i = N - 1, next = Infinity; i >= 0; i--) next = ys[i] = Math.min(Math.max(tagY[i], headRow), next - row);
-		return ys;
-	});
-	const idleY = $derived(narrow ? reel : tagY.map((ty, i) => Math.min(stack(i), Math.max(dock(i), ty - D))));
+	// narrow: only the current label is drawn, in the header row. It moves only when the next section's tag
+	// arrives under it: that tag pushes it up and out of the window (.index is clipped), one row of travel.
+	const idleY = $derived(narrow ? secs.map((_, i) => Math.min(headRow, (tagY[i + 1] ?? Infinity) - row)) : tagY.map((ty, i) => Math.min(stack(i), Math.max(dock(i), ty - D))));
 	// desktop: the highlight goes to the incoming section as soon as its tag scrolls into view (its trace goes live).
 	// narrow: only the label held in the header row is lit (where you are); labels riding in are plain headings.
 	const current = $derived(
 		narrow
-			? tagY.reduce((c, ty, i) => (ty <= headRow + 1 ? i : c), -1)
+			? y >= max - 1 ? N - 1 : tagY.reduce((c, ty, i) => (ty <= headRow + 1 ? i : c), -1) // page end: the last section
 			: y >= max - 1 ? N - 1 : tagY.reduce((c, ty, i) => (i === 0 || ty < H ? i : c), 0)
 	);
+	// narrow: a section whose tag has reached the header row is named by the docked label, so its own tag hides
+	$effect(() => secs.forEach((s, i) => s.el.toggleAttribute('data-docked', narrow && i <= current)));
 	const overY = $derived(
 		secs.reduce<number[]>((ys, _, i) => [...ys, Math.max(top + (track * rest(i)) / max, i ? ys[i - 1] + row : top)], [])
 	);
@@ -189,10 +185,10 @@
 
 		<ol class="index">
 			{#each secs as s, i (s.el)}
-				<li style="top: calc({labelY[i] - row / 2}px - var(--window-top, 0px))">
+				{#if !narrow || i === current}<li style="top: calc({labelY[i] - row / 2}px - var(--window-top, 0px))">
 					<button class:current={i === current} class:lit={!hover && traces[i] && tagY[i] < H}
 						onclick={() => scrollTo({ top: rest(i) })}>{narrow ? '' : String(s.n).padStart(2, '0') + ' '}{s.tag}</button>
-				</li>
+				</li>{/if}
 			{/each}
 		</ol>
 

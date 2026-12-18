@@ -1,7 +1,7 @@
 <!-- src/routes/about/+page.svelte
      Structure from Figma v8 dossier (848:515) in the v11 system: name + dossier readout with the portrait in a display,
      Biography (Brad's text, COPY.md edits), Toolkit chart, shared Contact.
-     Brad's own wording is kept; lines marked FILLER (Claude) need his OK. -->
+     The copy has been through Brad's pass (Dec 2026). -->
 <script lang="ts">
 	import Section from '$lib/Section.svelte';
 	import Figure from '$lib/Figure.svelte';
@@ -9,30 +9,29 @@
 	import Button from '$lib/Button.svelte';
 	import CodecFace from '$lib/CodecFace.svelte';
 	import Seo from '$lib/Seo.svelte';
-	import { STUDIO, INSTAGRAM } from '$lib/contact';
+	import { STUDIO } from '$lib/contact';
 	import { STEPS_LINE } from '$lib/process';
 
 	const DOSSIER = [
-		['Callsign', 'B.E.WOOTEN'],
 		['Est.', '2007 · New Orleans'],
-		['Training', 'Gage Academy of Art, Seattle'],
-		['Discipline', 'Figurative sculpture'],
+		['School', 'Gage Academy of Art, Seattle'],
+		['Focus', 'Figurative sculpture'],
 		['Base', STUDIO.city],
 		['Studio', STUDIO.name]
 	];
 
-	// knowledge / interest on 1–3, from Brad's old chart. React → Three.js / Svelte and 3D scanning are new (FILLER values).
+	// knowledge / interest on 1–3, from Brad's old chart. React → Three.js / Svelte and 3D scanning are newer rows.
 	const TOOLKIT: [string, number, number][] = [
+		['Generative design', 1.9, 3],
 		['Life drawing', 3, 1],
-		['Drafting', 2, 1],
-		['Oil painting', 3, 1],
-		['Graphic design', 3, 3],
-		['Figurative sculpture', 2, 3],
-		['Photography', 2, 3],
-		['ZBrush', 1, 2],
-		['3D scanning', 2, 3],
-		['UI / UX design', 3, 3],
-		['Three.js / Svelte', 2, 3]
+		['Drafting', 2.5, 1],
+		['Oil painting', 2.1, 2.25],
+		['Graphic design', 2.8, 2],
+		['Sculpture', 2.5, 3],
+		['Photography', 1.2, 2],
+		['3D software', 2.1, 2.5],
+		['UI / UX design', 2.67, 2],
+		['Three.js / Svelte', 1, 2]
 	];
 </script>
 
@@ -42,19 +41,12 @@
 />
 
 <main>
-	<Section tag="About" info="TECH-NOIR BIOMECHANICA">
+	<Section tag="About">
 		<h1 class="h2">Brad E. Wooten</h1>
-		<!-- FILLER (Claude, from the v8 frame) -->
 		<p>I approach tattoos as character design.</p>
 		<dl class="readout">
 			{#each DOSSIER as [k, v]}<dt>{k}</dt>
 				<dd>{v}</dd>{/each}
-			<dt>Instagram</dt>
-			<dd>
-				<a href="https://instagram.com/{INSTAGRAM}" target="_blank" rel="noopener">@{INSTAGRAM}</a>
-			</dd>
-			<dt>Twitch</dt>
-			<dd><a href="https://twitch.tv/bewooten" target="_blank" rel="noopener">bewooten</a></dd>
 		</dl>
 		{#snippet figure()}
 			<Figure caption="ID · B.E.WOOTEN · AT WORK">
@@ -109,9 +101,8 @@
 	<Section tag="Method" id="method" info={STEPS_LINE}>
 		<h3>Made One With The Body</h3>
 		<p>
-			The body influences the appearance of the tattoo as much as the tattoo influences the perception of the
-			body. For tattoos that link is inseparable, so making the two complement one another is one of my highest
-			priorities.
+			The body influences the shape of the tattoo just as the tattoo influences the perception of the
+			body. That link is inseparable, so making the two complement one another is one of my highest priorities.
 		</p>
 		<div class="actions"><Button href="/appointments#expect">What to expect</Button></div>
 		{#snippet figure()}
@@ -133,13 +124,12 @@
 				<h3>Toolkit</h3>
 				<p>
 					Outside of tattooing, this chart shows my creative interests and what I am comfortable with.
-					Though it's just for fun, you can use it to consider how your idea might overlap with mine.
+					Though it's just for fun, you can use it to consider how our experiences might interface.
 				</p>
-				<!-- FILLER (Claude) -->
 				<p>
-					Outside the shop I work in the same tools game artists use: ZBrush, 3D scanning, UI design and
-					front end code. I built this site myself. When I'm not tattooing, I'm building ProtoMech, a
-					mech game in Unreal Engine.
+					
+					When I'm not tattooing, my hobbies are in game design through Unreal Engine, UI design, and
+					front end code. I built this site myself.
 				</p>
 			</div>
 			<div class="col">
@@ -156,11 +146,15 @@
 		</div>
 	</Section>
 
-	<!-- FILLER (Claude): lead line -->
 	<Contact lead="If this sounds like your kind of artist, let's talk." />
 </main>
 
 <style>
+	/* Phones and tablets: the page opens on the photo, then the title card (on desktop they sit side by side) */
+	@media (max-width: 1199px) {
+		main :global(section:first-of-type > .figure) { order: -1; margin: 0 0 calc(3 * var(--row)); }
+	}
+
 	/* Biography (desktop): two columns with a rule between them, like a printed spread, in a box centred on the
 	   screen (Section's `spread`, which also sets the width). 4u of air each side of the rule.
 	   Compact: one column, no rule. */

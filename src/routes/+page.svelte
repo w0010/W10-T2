@@ -40,8 +40,7 @@
 	<Section tag="Recent work">
 		<h3>Portfolio</h3>
 		<p>
-			Panel lines, greebles, plugsuit seams and organic circuitry, held together by a tribal structure
-			that follows your muscle and bone. All of it solid black, and all of it drawn for one body.
+			Designs that follows your muscle and bone. All of it drawn for one body.
 		</p>
 		<div class="actions"><Button href="/portfolio">All tattoos</Button></div>
 		{#snippet after()}
@@ -51,10 +50,9 @@
 
 	<Section tag="Process" info={STEPS_LINE} compact>
 		<h3>How it works</h3>
-		<!-- FILLER (Claude) -->
 		<p>
 			It starts with a phone call. Then I draw the design for your body: rough shapes first, detail
-			later. You see it long before tattoo day.
+			later.
 		</p>
 		<div class="actions"><Button href="/appointments#expect">What to expect</Button></div>
 	</Section>

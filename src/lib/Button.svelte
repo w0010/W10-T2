@@ -34,8 +34,12 @@
 	.btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--accent); clip-path: var(--cut); }
 	/* the touch target is 2 rows whatever the drawn height */
 	.btn::after { content: ''; position: absolute; inset: min(0px, calc((var(--h) - 2 * var(--row)) / 2)) 0; }
-	.btn:hover,
+	/* hover and keyboard focus: the block empties to an outline. Hover only where there is a pointer: on a touch
+	   screen :hover sticks after a tap, and the booking button (it opens a new tab) would come back emptied. */
 	.btn:focus-visible { color: var(--accent); }
-	.btn:hover::before,
 	.btn:focus-visible::before { background: var(--cut-line); outline: 1px solid var(--accent); outline-offset: -1px; }
+	@media (hover: hover) {
+		.btn:hover { color: var(--accent); }
+		.btn:hover::before { background: var(--cut-line); outline: 1px solid var(--accent); outline-offset: -1px; }
+	}
 </style>

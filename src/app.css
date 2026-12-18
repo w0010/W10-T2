@@ -24,7 +24,7 @@
 	--bg: #0b0d0d;
 	--text: #e6f2ef;
 	--accent: #8fe3d0;
-	--dim: #6f807d;
+	--dim: #8fa19d; /* secondary text: 7:1 on --bg (was #6f807d, 4.7:1, which only just cleared the 4.5 minimum) */
 	--rule: #4d786f;
 	--lock: #ff5a4a; /* the composition lock only */
 	--glass: rgb(11 13 13 / 0.6);
@@ -175,17 +175,9 @@ html.bg-paused #polyspace { opacity: 0; } /* $lib/scene.ts: a foreground 3D scen
 .readout dt,
 .readout dd { margin: 0; padding: calc(var(--row) / 4) 0 calc(var(--row) / 4 - 1px); border-bottom: 1px solid var(--rule); } /* −1px: the rule is part of the 1½ rows, so rows stay on the grid */
 .readout dt { color: var(--dim); text-transform: uppercase; }
-.readout a { position: relative; display: inline-block; color: var(--accent); text-decoration: none; }
-.readout a::after { content: ''; position: absolute; inset: var(--tap) 0; } /* 2-row touch target */
-/* compact (touch) screens: a row holding a link is 2 rows tall, so two links in neighbouring rows are each a full
-   touch target */
-@media (max-width: 1199px) {
-	.readout dd:has(a), .readout dt:has(+ dd a) { padding: calc(var(--row) / 2) 0 calc(var(--row) / 2 - 1px); }
-}
-/* phones: the label sits over its value instead of beside it (14u of label left the values 2–3 words wide) */
+/* phones: a narrower label column (9u: the labels are 8 letters at most), so the values keep most of the line */
 @media (max-width: 599px) {
-	.readout { grid-template-columns: 1fr; }
-	.readout dt { border-bottom: 0; padding-bottom: 0; }
+	.readout { grid-template-columns: calc(9 * var(--u)) 1fr; }
 }
 
 

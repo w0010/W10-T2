@@ -53,7 +53,7 @@
 	{#if backdrop}<div class="backdrop">{@render backdrop()}</div>{/if}
 	<div class="block" data-tgt>
 		{@render children()}
-		<p class="deco tag"><span class="tgt">TGT</span>  <span class="num"></span>{tag}</p>
+		<p class="deco tag"><span class="tgt">TGT{'  '}</span><span class="num"></span>{tag}</p>
 		{#if info}<p class="deco info">{info}</p>{/if}
 	</div>
 	{#if figure}<div class="figure">{@render figure()}</div>{/if}
@@ -213,8 +213,24 @@
 	.tag { bottom: calc(100% + var(--tag-gap) - var(--row) / 4); } /* half a row tall, centred on the gap line */
 	.info { top: calc(100% + var(--row) / 4); }
 	.num::before { content: counter(section, decimal-leading-zero) ' '; }
-	/* phones/tablets: the scroll box's index label (Tape.svelte) sits exactly here and stands in for the tag */
-	@media (max-width: 1199px) { .tag { visibility: hidden; } }
+	/* phones/tablets: the tag is the section's heading chip, a full row tall, the same chip as the scroll box's
+	   docked label (Tape.svelte), and it scrolls with the page like any content. When it reaches the row under the
+	   header the docked label takes over in the same spot and this one hides (data-docked, set by Tape.svelte). */
+	@media (max-width: 1199px) {
+		.tag {
+			bottom: calc(100% + var(--tag-gap) - var(--row) / 2); /* a row tall, centred on the same line */
+			padding: 0 calc(2 * var(--u)) 0 var(--u);
+			font-size: inherit;
+			line-height: var(--row);
+			white-space: pre;
+			background: var(--glass);
+			-webkit-backdrop-filter: blur(8px);
+			backdrop-filter: blur(8px);
+			clip-path: var(--cut);
+		}
+		.tag .tgt, .tag .num { display: none; }
+		section:global([data-docked]) .tag { visibility: hidden; } /* :global: the attribute is set by script */
+	}
 
 	/* locked by the reticle (Reticle.svelte toggles .locked) */
 	:global(.block.locked) .tag { color: var(--accent); }
