@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+	<!-- the header's three-dot mark (two solid, one ring) on the site's dark ground, inside a border like the site's
+	     frame. The border is 1/16 of the square: exactly 1px in a 16px browser tab. -->
+	<rect x="15.625" y="15.625" width="468.75" height="468.75" fill="#0b0d0d" stroke="#8fe3d0" stroke-width="31.25"/>
+	<g fill="#8fe3d0"><circle cx="250" cy="146" r="68"/><circle cx="362" cy="340" r="68"/></g>
+	<circle cx="138" cy="340" r="53" fill="none" stroke="#8fe3d0" stroke-width="30"/>
+</svg>

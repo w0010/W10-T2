@@ -1,4 +1,4 @@
-<!-- src/routes/+page.svelte (home). Sections follow Figma v11: 00 Index, 01 Recent work, 02 Process, 03 Inquire. -->
+<!-- src/routes/+page.svelte (home). Sections: 00 Start, 01 Recent work, 02 Process, 03 Contact. -->
 <script lang="ts">
 	import Button from '$lib/Button.svelte';
 	import Section from '$lib/Section.svelte';
@@ -15,12 +15,13 @@
 <Seo title="Wooten Tattoo · Cyberpunk Blackwork, Denver CO" description="Cyberpunk and biomechanical blackwork tattoos by Brad E. Wooten. Sleeves, back pieces and bodysuits at All Sacred Tattoo Studio in Wheat Ridge, Colorado, 15 minutes from downtown Denver." />
 
 <main>
-	<!-- HERO: the text box beside one photo that fills the first screen's height.
-	     To change the photo, replace static/images/hero-figure.jpg and restart the dev server, which makes the small copy the page loads
-	     (static/thumbs/hero-figure.webp). (Any size; a vertical photo of a body suits the
-	     slot, since it is taller than wide on most screens) and update the alt text and caption below.
+	<!-- HERO: the text box and one photo. Desktop: side by side. Phones and tablets: the photo first, then the text.
+	     The photo's slot is 4:3 on every screen, so use a landscape photo (4:3 shows whole; other shapes are cropped
+	     from the centre).
+	     To change the photo, replace static/images/hero-figure.jpg and restart the dev server, which makes the small
+	     copy the page loads (static/thumbs/hero-figure.webp), and update the alt text and caption below.
 	     The photo is shown as it is. It arrives through the dither: a dithered copy sits on top and steps away. -->
-	<Section tag="Index" id="hero">
+	<Section tag="Start" id="hero">
 		<!-- One heading in two voices: the name in the display face, as a signature, and what he does in the h3 face,
 		     which reads at a glance. Both are inside the h1, so the page's main heading says who and what. -->
 		<h1><span class="name">B.E.Wooten</span> <span class="what">Solid black cyberpunk tattoos</span></h1>
@@ -63,11 +64,14 @@
 <style>
 	.media { margin-top: calc(3 * var(--row)); }
 
-	/* hero photo: its display is as tall as the first screen allows under the tag row (Section's --figure-h);
-	   compact screens: under the text, 60% of the screen's height. The photo fills it, cropped from the centre. */
-	main :global(#hero) { --figure-h: calc(100vh - var(--dock) - 4 * var(--row)); }
+	/* hero photo: one shape on every screen, 4:3, so one landscape photo shows the same everywhere.
+	   Desktop: beside the text box, never taller than the first screen allows under the tag row.
+	   Phones and tablets: it comes first, the column's full width (at most 45% of the screen's height, which only a
+	   tablet reaches), so the name and the line under it still land on the first screen; 3 rows of air, then the text. */
+	main :global(#hero) { --figure-h: auto; }
+	main :global(#hero > .figure) { aspect-ratio: 4 / 3; max-height: calc(100vh - var(--dock) - 4 * var(--row)); }
 	@media (max-width: 1199px) {
-		main :global(#hero) { --figure-h: 60vh; }
+		main :global(#hero > .figure) { order: -1; max-height: 45vh; margin: 0 0 calc(3 * var(--row)); }
 	}
 	/* the name: 6u tall, a touch under the standard title size; on narrow phones it shrinks to stay on one line, and
 	   stays larger than the line under it. The second line is set as an h3 (app.css). */
