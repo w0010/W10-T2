@@ -64,12 +64,14 @@
 <style>
 	.media { margin-top: calc(3 * var(--row)); }
 
-	/* hero photo: one shape on every screen, 4:3, so one landscape photo shows the same everywhere.
-	   Desktop: beside the text box, never taller than the first screen allows under the tag row.
+	/* hero photo: 4:3 on phones and ordinary desktops, so one landscape photo shows whole on both.
+	   Desktop: beside the text box, the column's full width, never taller than the first screen allows.
 	   Phones and tablets: it comes first, the column's full width (at most 45% of the screen's height, which only a
 	   tablet reaches), so the name and the line under it still land on the first screen; 2 rows of air, then the text. */
 	main :global(#hero) { --figure-h: auto; }
-	main :global(#hero > .figure) { aspect-ratio: 4 / 3; max-height: calc(100vh - var(--dock) - 4 * var(--row)); }
+	/* width: 100% keeps it the column's full width where the height cap bites (an ultrawide screen): the slot turns
+	   panoramic there and the photo is cropped top and bottom, instead of the slot shrinking and leaving a void */
+	main :global(#hero > .figure) { width: 100%; aspect-ratio: 4 / 3; max-height: calc(100vh - var(--dock) - 4 * var(--row)); }
 	@media (max-width: 1199px) {
 		main :global(#hero > .figure) { order: -1; max-height: 45vh; margin: 0 0 calc(2 * var(--row)); }
 	}

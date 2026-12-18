@@ -74,8 +74,9 @@
 	     site's dither, scanlines over it), the caller's name, a frequency (20.07: tattooing since 2007) set into
 	     the signal meter (CodecMeter.svelte). Booking a consult is a call, so this is where his face lives. -->
 	<div class="codec">
-		<!-- the same picture and crop as the Portfolio title (routes/portfolio), smaller: same 4:5 shape -->
-		<CodecFace src="/thumbs/avatar-2.webp" alt="Brad Wooten, head turned to one side." focus="50% 35%" />
+		<!-- static/images/avatar-contact.jpg: Brad's 2020 portrait at its full height, cropped at the sides to 4:5 ("Wooten 2020 16977.JPG", kept beside
+		     it as the source). To change it, replace that file and restart the dev server. -->
+		<CodecFace src="/thumbs/avatar-contact.webp" alt="Brad Wooten, smiling, head tilted." focus="50% 50%" />
 		<div class="readout-c">
 			<p class="micro dim">INCOMING · PTT</p>
 			<p class="who">B.E.WOOTEN</p>
