@@ -2,19 +2,20 @@
      just inside the right side rule (which is its spine).
      · Status box (Status.svelte).
      · Index: one label per `main section[data-tag]`, read from the page, so reordering sections just works.
-     · Trace: each label is wired to its section's tag (Section.svelte). One rule covers every phase, so nothing snaps:
+     · Labels and lines are laid into the page (the RAILS, below the tape's own markup) and moved by the browser with
+       the scroll, never placed by script, so they cannot trail behind it. One rule covers every phase:
          label y = clamp(tag y − D, its dock slot, its bottom-stack slot)      D = 4 rows
-         trace   = tag's right end → left along the tag row → 45° up → along the label row to the label;
-                   drawn fraction = (tag y − label y) / D, measured from the tag end.
-       Off screen below: the label waits in the bottom stack and its trace runs off the bottom ("into the abyss").
-       Approach: the label rides with its section, trace rigid and fully drawn.
-       The label takes the highlight as soon as its tag enters the screen (the incoming section).
-       Ceiling: the label docks; the tag keeps rising and the trace retracts into it.
-       At rest (a label was clicked) the tag sits exactly on the label's row, so the trace is zero.
-       Each label keeps one lane for life (lowest label innermost, +1u per label up), so traces never cross or jump.
+         line    = tag's right end → left along the tag row → 45° up → along the label row to the label
+       Off screen below: the label waits in the bottom stack and its line runs off the bottom ("into the abyss").
+       Approach: the label rides with its section, line rigid.
+       Ceiling: the label docks; the tag keeps rising and the line draws back into it.
+       A label is a chip (outlined, accent) while its line is live (its tag on screen, below it), and the label of the
+       section you are in stays a chip after its line has gone. Every other label is dim.
+       Each label keeps one lane for life (lowest label innermost, +1u per label up), so lines never cross or jump.
      · HOVER (over the ruler or the position marker, not the labels: a label must stay under the pointer that is
        about to click it): the tape compresses (and expands back on leave): ticks squeeze from the real scale to the whole page on
-       the same track, the scroll offset unwinds, labels glide to their section's rest %, traces fade. One tween.
+       the same track, the scroll offset unwinds, labels glide to their section's rest %, lines fade. One tween: it moves the two
+       limits each label is held between until they meet at its overview place.
        The marker never moves between modes. Click a label, or drag the marker.
      · PHONES/TABLETS (< 1200px): one label, held in the row just under the header, lit: a one-line readout of
        where you are. A section's own tag (Section.svelte draws it as the same chip there) scrolls in with its
@@ -32,7 +33,8 @@
 
 	// ty0: tag centre (document px); tx: tag's right end (viewport px)
 	// n: the section's number on the page (its tag's number), which the index label repeats
-	type Sec = { el: HTMLElement; n: number; tag: string; ty0: number; tx: number };
+	// sy0: the section's own top (document px)
+	type Sec = { el: HTMLElement; n: number; tag: string; ty0: number; tx: number; sy0: number };
 
 	let status: HTMLElement;
 	let tapeEl: HTMLElement;
@@ -59,6 +61,19 @@
 	// Browsers without it keep the scripted positions. A touch screen has no hover, so the ruler never compresses there.
 	let native = $state(false);
 	let touch = $state(false);
+	let docH = $state(0); // the page's full height
+	// RAILS: on the desktop layout the labels and their lines are laid into the page and the browser moves them with
+	// the scroll (see the .rails markup below). Script only sets the limits a label is held between and switches
+	// classes at section boundaries.
+	const rails = $derived(!narrow);
+	// THE LINE: one dash for every part of every line: 2px on, 3px off, 1px thick, the leader lines' pattern since
+	// the first version. The flat parts are drawn in whole screen pixels (like the codec meter's bars): at a display
+	// scale such as 133%, a 2px dash that starts between two screen pixels comes out a different width and
+	// brightness each time. snap() puts a length on the screen's own pixel grid.
+	let dpr = $state(1);
+	const snap = (v: number) => Math.round(v * dpr) / dpr;
+	// up: how far a flat line starts above the row's centre line (half its thickness, in whole screen pixels)
+	const dash = $derived({ on: snap(2), period: snap(5), thick: Math.max(1, Math.round(dpr)) / dpr, up: Math.floor(Math.max(1, Math.round(dpr)) / 2) / dpr });
 	const ride = $derived((narrow || touch) && native);
 
 	function measure() {
@@ -66,7 +81,9 @@
 		u = parseFloat(cs.getPropertyValue('--u')) || u;
 		row = parseFloat(cs.getPropertyValue('--row')) || row;
 		H = innerHeight;
-		max = Math.max(1, document.documentElement.scrollHeight - H);
+		dpr = devicePixelRatio || 1;
+		docH = document.documentElement.scrollHeight;
+		max = Math.max(1, docH - H);
 		left = tapeEl.getBoundingClientRect().left;
 		// The differences between the tape and the scroll box: where the track runs, how far labels lead, and how
 		// they stack (see reel).
@@ -86,7 +103,7 @@
 			.map((el, n) => {
 				const t = el.querySelector<HTMLElement>('.tag');
 				const r = (t ?? el).getBoundingClientRect();
-				return { el, n, tag: el.dataset.tag ?? '', ty0: (t ? r.top + r.height / 2 : r.top) + scrollY, tx: t ? r.right : r.left };
+				return { el, n, tag: el.dataset.tag ?? '', ty0: (t ? r.top + r.height / 2 : r.top) + scrollY, tx: t ? r.right : r.left, sy0: el.getBoundingClientRect().top + scrollY };
 			})
 			// A page's first section (00) gets no label, here or on the section itself: at the top of a page the header
 			// and the page's own title already say where you are. The index starts at 01.
@@ -102,7 +119,16 @@
 	const headRow = $derived(top);
 	const dock = (i: number) => (narrow ? headRow : top + i * row);
 	const stack = (i: number) => Math.max(dock(i), end - (N - 1 - i) * row);
-	const rest = (i: number) => Math.min(max, Math.max(0, secs[i].ty0 - dock(i))); // scroll that puts the tag on its dock row
+	// Where a section comes to rest when its label is clicked (or a link jumps to it): its label just docked, the
+	// tag D below it, so the line is at its full length, bend and all, and lit. (D is 0 on compact screens: the tag
+	// lands on the dock row.) Resting with the tag on the label's row left a flat, dim line.
+	const rest = (i: number) => Math.min(max, Math.max(0, secs[i].ty0 - dock(i) - D));
+	// links that jump to a section (#cyberpunk, #expect) stop at the same place: the browser stops a section's top
+	// scroll-padding-top + scroll-margin-top down the screen, so the margin makes up the difference
+	$effect(() => {
+		const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+		secs.forEach((s, i) => (s.el.style.scrollMarginTop = `${Math.max(0, s.sy0 - (s.ty0 - dock(i) - D) - padding)}px`));
+	});
 
 	const tagY = $derived(secs.map((s) => s.ty0 - y));
 	// narrow: only the current label is drawn, in the header row. It moves only when the next section's tag
@@ -122,30 +148,14 @@
 	);
 	const t = $derived(mode.current);
 	const lerp = (a: number, b: number) => a + (b - a) * t;
-	const labelY = $derived(idleY.map((v, i) => lerp(v, overY[i] ?? v)));
+	// The two limits a label is held between: its dock slot above and its stack slot below. Hovering the ruler tweens
+	// both to the label's overview place, so the label glides there whatever the scroll, and back.
+	const topLim = (i: number) => lerp(dock(i), overY[i] ?? dock(i));
+	const botLim = (i: number) => lerp(stack(i), overY[i] ?? stack(i));
+	// a label's line is live while its tag is on screen and still below the label
+	const live = $derived(secs.map((_, i) => tagY[i] < H && tagY[i] - idleY[i] > 0.5));
 	const stepNow = $derived(lerp(step, track / 100)); // px per 1%
 	const offset = $derived(lerp(y, 0)); // the idle ruler scrolls with the page; the overview doesn't
-
-	// trace, in tape coordinates (x relative to the tape's left edge)
-	const trace = (i: number) => {
-		const ly = idleY[i], ty = tagY[i], g = ty - ly;
-		if (g <= 0.5) return null;
-		const lx = u, tx = secs[i].tx - left + 1.5 * u; // the end marker's centre: 1½u clear of the tag text (one full character of air)
-		const c = -(N - 1 - i) * u; // fixed lane corner: lowest label innermost, +1u per label up
-		// the drawn part: fraction f of the whole route, measured from the tag end (cut here, so the line can be
-		// dotted: a dash pattern can't also be used to hide the rest)
-		const pts = [[tx, ty], [c - g, ty], [c, ly], [lx, ly]];
-		const len = pts.slice(1).map(([x, y], k) => Math.hypot(x - pts[k][0], y - pts[k][1]));
-		let left_ = Math.min(1, g / D) * len.reduce((a, b) => a + b, 0);
-		let d = `M ${tx} ${ty}`;
-		for (let k = 0; k < len.length && left_ > 0; k++) {
-			const q = Math.min(1, left_ / len[k]);
-			d += ` L ${pts[k][0] + (pts[k + 1][0] - pts[k][0]) * q} ${pts[k][1] + (pts[k + 1][1] - pts[k][1]) * q}`;
-			left_ -= len[k];
-		}
-		return { d, x: tx, y: ty };
-	};
-	const traces = $derived(secs.map((_, i) => trace(i)));
 
 	const pad = (n: number) => String(n).padStart(3, '0');
 
@@ -184,25 +194,16 @@
 		<!-- hover zone: only live while hovering, so content under the tape stays reachable otherwise -->
 		<div class="zone" style="top: {statusBottom}px" role="presentation"></div>
 
-		{#if !narrow}
-			<svg class="traces" aria-hidden="true" style="opacity: {1 - t}">
-				{#each traces as t, i (i)}
-					{#if t}
-						<path d={t.d} class:live={tagY[i] < H} />
-						{#if tagY[i] < H}<rect x={t.x - 2.5} y={t.y - 2.5} width="5" height="5" />{/if}
-					{/if}
+		<!-- compact screens: the one docked label (see the top of this file). The desktop's labels are the RAILS below. -->
+		{#if narrow}
+			<ol class="index">
+				{#each secs as s, i (s.el)}
+					{#if i === current}<li style="translate: 0 calc({idleY[i] - row / 2}px - var(--window-top, 0px))">
+						<button class="current" onclick={() => scrollTo({ top: rest(i) })}>{s.tag}</button>
+					</li>{/if}
 				{/each}
-			</svg>
+			</ol>
 		{/if}
-
-		<ol class="index">
-			{#each secs as s, i (s.el)}
-				{#if !narrow || i === current}<li style="translate: 0 calc({labelY[i] - row / 2}px - var(--window-top, 0px))">
-					<button class:current={i === current} class:lit={!hover && traces[i] && tagY[i] < H}
-						onclick={() => scrollTo({ top: rest(i) })}>{narrow ? '' : String(s.n).padStart(2, '0') + ' '}{s.tag}</button>
-				</li>{/if}
-			{/each}
-		</ol>
 
 		<div class="scale" style="top: {statusBottom}px" aria-hidden="true" onpointerenter={() => setHover(true)}>
 			<!-- one ruler: real scale while idle, the whole page on hover; 5% labels fade as it compresses -->
@@ -219,6 +220,42 @@
 		</div>
 	{/if}
 </aside>
+
+<!-- RAILS (the desktop layout): the labels and their lines, made so that the browser moves every part with the
+     scroll:
+       label   position: sticky in a rail as tall as the page. It lies 4 rows above its section's tag (so it rides
+               with the section), and sticky holds it at its dock slot above and its stack slot below. That is the
+               whole rule  label y = clamp(tag y - D, dock, stack),  done by the browser.
+       line    tag -> along the tag's row -> 45 degrees up -> the label. The 45 degree part hangs from a sticky pin
+               that sits exactly where the label does, and is cut off at the tag's row by its box (which ends
+               there). The part along the tag's row is the reverse: a strip one pixel tall, fixed to the page on
+               the tag's row, showing a sticky triangle that fills everything left of the 45 degree line. So the
+               two parts always meet in the corner, wherever the label and the tag are: long while the label waits
+               at the bottom, rigid while it rides, and drawing back into the tag once it has docked.
+     Script only switches classes when a section crosses a boundary (current, live). -->
+{#if rails && H}
+	<div class="rails" style="height: {docH - 2}px; --on: {dash.on}px; --period: {dash.period}px; --thick: {dash.thick}px; --up: {dash.up}px">
+		{#each secs as s, i (s.el)}
+			{@const ty = snap(s.ty0)}
+			{@const lane = snap(left - (N - 1 - i) * u)}
+			{@const pin = `top: ${snap(topLim(i))}px; bottom: ${snap(H - botLim(i))}px; margin-left: ${lane}px`}
+			{@const gap = `height: ${snap(ty - D)}px`}
+			<div class="strip" class:live={live[i]} style="opacity: {1 - t}; clip-path: polygon({snap(s.tx + 1.5 * u)}px {ty - dash.up}px, 100% {ty - dash.up}px, 100% {ty - dash.up + dash.thick}px, {snap(s.tx + 1.5 * u)}px {ty - dash.up + dash.thick}px)">
+				<i class="gap" style={gap}></i><i class="pin" style={pin}><b class="plane"></b></i>
+			</div>
+			<div class="fall" class:live={live[i]} style="opacity: {1 - t}; height: {ty}px">
+				<i class="gap" style={gap}></i><i class="pin" style={pin}><svg class="diag" aria-hidden="true"><line x1="0" y1="0" x2="-3000" y2="3000" /></svg><b class="stub" style="width: {snap(left + u) - lane}px"></b></i>
+			</div>
+			<i class="end" style="opacity: {1 - t}; left: {s.tx + 1.5 * u - 2.5}px; top: {ty - 2.5}px"></i>
+			<div class="rail">
+				<i class="gap" style="height: {snap(ty - D) - row / 2}px"></i>
+				<button class="label" class:current={i === current || live[i]}
+					style="top: {snap(topLim(i)) - row / 2}px; bottom: {snap(H - botLim(i)) - row / 2}px; margin-left: {snap(left + u)}px"
+					onclick={() => scrollTo({ top: rest(i) })}>{String(s.n).padStart(2, '0')} {s.tag}</button>
+			</div>
+		{/each}
+	</div>
+{/if}
 
 <style>
 	.tape {
@@ -247,17 +284,47 @@
 	/* one row tall (12px text on a half row, ¼ row above and below), 1u each side, like every chip */
 	.chip { color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; padding: calc(var(--row) / 4) calc(2 * var(--u)) calc(var(--row) / 4) var(--u); background: var(--cut-line), var(--glass); clip-path: var(--cut); }
 
-	/* the parts that change with the page fade with it in the page-change transition (Dissolve.svelte). The traces
-	   use a filter: their opacity is already taken (the hover fade, inline). */
+	/* the parts that change with the page fade with it in the page-change transition (Dissolve.svelte) */
 	.index, .marker, .scale { opacity: var(--dissolve, 1); }
-	.traces { filter: opacity(var(--dissolve, 1)); }
-	.traces { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
-	/* Traces are leader lines, like the callouts on a technical drawing: dotted, in the accent, ending in a small
-	   square on the tag. Dotted and flat so they never read as part of the 3D background, whose lines are solid and
-	   glow. Wired to a tag on screen: full strength; the leads waiting below the screen stay faint. */
-	path { fill: none; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 1 4; stroke-linecap: square; opacity: 0.3; }
-	path.live { opacity: 0.9; }
-	rect { fill: var(--accent); }
+	/* RAILS (see the markup) */
+	.rails { position: absolute; top: 0; left: 0; width: 100%; z-index: 85; pointer-events: none; text-transform: uppercase; opacity: var(--dissolve, 1); --c: var(--rule); }
+	.rails > div { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: clip; } /* clip: also keeps the long shapes from adding to the page's height */
+	/* Each sticky part lies under a spacer as tall as its distance down the page, not under a margin: a sticky box
+	   may not carry its margin out of its container, so a margin that tall would stop it from ever being held up. */
+	.rails .gap { display: block; }
+	.rails .pin { position: sticky; display: block; width: 0; height: 0; }
+	/* a line is dashed 3px on, 4px off. Waiting for its section it is in the frame's line colour; once its tag is on
+	   screen, the accent. (Colour, not opacity: a faded dashed line all but vanished.) */
+	.strip.live, .fall.live { --c: var(--accent); }
+	/* everything left of the 45 degree line through the pin, filled with the dotted line's pattern */
+	/* THE LINE's dash (--on, --period, --thick: whole screen pixels, set in the markup). It is written out on each
+	   part that uses it: defined once on .rails, it would be worked out there, with the waiting colour, and never
+	   pick up a live line's --c. */
+	/* everything left of the 45 degree line through the pin, filled with the dash as stripes. A whole number of
+	   periods wide, so the stripes start on a screen pixel. */
+	.plane { position: absolute; top: 0; right: 0; width: calc(600 * var(--period)); height: calc(600 * var(--period)); clip-path: polygon(100% 0, 0 0, 0 100%); background: repeating-linear-gradient(90deg, var(--c) 0 var(--on), transparent var(--on) var(--period)); }
+	/* the 45 degree line, from the pin down and to the left: an SVG stroke (a rotated box came out faint) */
+	.diag { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; }
+	.diag line { stroke: var(--c); stroke-width: 1; stroke-dasharray: 2 3; }
+	/* the last piece: from the top of the 45 degree line along the label's row to the label */
+	.stub { position: absolute; top: calc(-1 * var(--up)); left: 0; height: var(--thick); background: repeating-linear-gradient(90deg, var(--c) 0 var(--on), transparent var(--on) var(--period)); }
+	.end { position: absolute; width: 5px; height: 5px; background: var(--accent); }
+	.label {
+		position: sticky;
+		display: block;
+		width: max-content;
+		line-height: var(--row);
+		padding: 0 calc(2 * var(--u)) 0 var(--u);
+		color: var(--dim);
+		white-space: pre;
+		background: var(--glass);
+		-webkit-backdrop-filter: blur(8px);
+		backdrop-filter: blur(8px);
+		clip-path: var(--cut);
+		pointer-events: auto;
+		transition: color 0.2s;
+	}
+	.label.current { color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; background: var(--cut-line), var(--glass); }
 
 	.index { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
 	/* placed with translate (set in the markup), not top: moving a label then costs no layout, only compositing */
@@ -272,8 +339,6 @@
 	}
 	.index button { transition: color 0.2s; }
 	.index button:hover,
-	.index .lit { color: var(--text); } /* wired to a tag on screen: normal brightness; highlight stays for current */
-	path { transition: opacity 0.2s; }
 	.index button { clip-path: var(--cut); }
 	.index .current { color: var(--accent); outline: 1px solid var(--accent); outline-offset: -1px; background: var(--cut-line), var(--glass); }
 	/* the wordmark as reel item −1: its words chip like the labels */

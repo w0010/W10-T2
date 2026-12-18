@@ -79,7 +79,7 @@
 		<CodecFace src="/thumbs/avatar-contact.webp" alt="Brad Wooten, smiling, head tilted." focus="50% 50%" />
 		<div class="readout-c">
 			<p class="micro dim">INCOMING · PTT</p>
-			<p class="who">B.E.WOOTEN</p>
+			<p class="who">WRAITH</p>
 			<CodecMeter value="20.07" />
 		</div>
 	</div>
