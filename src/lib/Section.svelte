@@ -143,8 +143,8 @@
 		.block { padding: 0; }
 	}
 	/* GLASS (desktop): the box is a pane of glass, edge to edge of the box (where the reticle's brackets land; they
-	   sit on top). Two layers behind the text: ::before frosts the page behind (blur, a dark tint for contrast, a
-	   lit top edge); ::after bends that at the rim (Glass.svelte's #refract; Chromium only, others keep the frost).
+	   sit on top). Two layers behind the text: ::before frosts the page behind (blur, a dark tint for contrast);
+	   ::after bends that at the rim (Glass.svelte's #refract; Chromium only, others keep the frost).
 	   Phones: no padding, so no pane. */
 	@media (min-width: 1200px) {
 		.block { isolation: isolate; }
@@ -160,7 +160,6 @@
 				rgb(11 13 13 / 0.2);
 			-webkit-backdrop-filter: blur(4px) saturate(1.2) brightness(0.85);
 			backdrop-filter: blur(4px) saturate(1.2) brightness(0.85);
-			box-shadow: inset 0 1px 0 rgb(230 242 239 / 0.22), inset 0 0 0 1px rgb(230 242 239 / 0.06);
 		}
 		.block::after { backdrop-filter: url(#refract); }
 	}

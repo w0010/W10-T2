@@ -102,6 +102,13 @@
 	.falloff i:nth-child(1) { --f: blur(2px) saturate(0.5); --m: linear-gradient(to var(--to), transparent, #000 40%); }
 	.falloff i:nth-child(2) { --f: blur(5px) grayscale(1) sepia(1) hue-rotate(130deg) saturate(0.7) brightness(0.7); --m: linear-gradient(to var(--to), transparent 25%, #000 65%); }
 	.falloff i:nth-child(3) { --f: blur(10px) grayscale(1) sepia(1) hue-rotate(130deg) saturate(0.7) brightness(0.45); --m: linear-gradient(to var(--to), transparent 50%, #000 90%); }
+	/* Touch devices: one layer instead of three. Each layer re-blurs everything behind it on every frame (the 3D
+	   background moves), which a tablet's GPU felt. The one layer is the three's middle step, faded in over the
+	   same depth: the same blur-and-darken toward the edge, in one pass. */
+	@media (hover: none) {
+		.falloff i:nth-child(1) { --f: blur(6px) grayscale(1) sepia(1) hue-rotate(130deg) saturate(0.7) brightness(0.55); --m: linear-gradient(to var(--to), transparent, #000 85%); }
+		.falloff i:nth-child(n + 2) { display: none; }
+	}
 	/* Content spans the frame (gutter to gutter) and scrolls under the tape; only text keeps clear of it. */
 	.frame {
 		position: relative; /* holds the bottom falloff at the page's end */
