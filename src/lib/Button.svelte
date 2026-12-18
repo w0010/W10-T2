@@ -24,8 +24,7 @@
 		line-height: var(--h);
 		padding: 0 calc(3 * var(--u)) 0 calc(2 * var(--u)); /* 1u more on the right: clear of the cut */
 		color: var(--bg);
-		font-weight: 700;
-		font-style: italic;
+		font-weight: 700; /* upright (Dec 2026: italic retired) */
 		text-transform: uppercase;
 		text-decoration: none;
 		white-space: nowrap;

@@ -1,5 +1,6 @@
 <!-- Status.svelte: the info card (LOC, STUDIO, IG, MAIL, CONSULTS). Desktop: top of the tape. Phones/tablets: top of
-     the menu. CONSULTS is the booking button while open. -->
+     the menu. CONSULTS reads like the other rows (its status, OPEN or CLOSED) and, while open, carries the booking
+     button at its end, in the same words as every other booking button. -->
 <script lang="ts">
 	import Button from './Button.svelte';
 	import { STUDIO, INSTAGRAM, EMAIL_PARTS, CONSULTS_OPEN, BOOKING_URL } from '$lib/contact';
@@ -19,7 +20,7 @@
 		</dd>
 	{/if}
 	<dt>CONSULTS</dt>
-	<dd>{#if CONSULTS_OPEN}<Button href={BOOKING_URL}>Open</Button>{:else}<span class="dim">CLOSED</span>{/if}</dd>
+	<dd>{#if CONSULTS_OPEN}<span>OPEN</span><Button href={BOOKING_URL}>Book</Button>{:else}<span class="dim">CLOSED</span>{/if}</dd>
 </dl>
 
 <style>
