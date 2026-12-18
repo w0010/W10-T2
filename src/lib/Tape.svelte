@@ -53,6 +53,11 @@
 	// tick spacing, the scroll offset, the label positions and the trace fade, so the tape compresses as one piece.
 	const mode = new Tween(0, { duration: 300, easing: cubicOut });
 	let dragging = $state(false);
+	// Phones and tablets: the position chip and the ruler's ticks move with the scroll itself (a CSS scroll-driven
+	// animation, run by the browser in step with touch scrolling) instead of being placed by script on every scroll
+	// event, which trails behind and looks choppy. Browsers without it keep the scripted positions.
+	let native = $state(false);
+	const ride = $derived(narrow && native);
 
 	function measure() {
 		const cs = getComputedStyle(document.documentElement);
@@ -156,6 +161,8 @@
 	}
 
 	onMount(() => {
+		// not under reduced motion: app.css switches every animation off there, which would leave the chip at the top
+		native = CSS.supports('animation-timeline: scroll()') && !prefersReducedMotion.current;
 		measure();
 		document.fonts.ready.then(measure);
 		const ro = new ResizeObserver(measure);
@@ -196,13 +203,13 @@
 
 		<div class="scale" style="top: {statusBottom}px" aria-hidden="true" onpointerenter={() => setHover(true)}>
 			<!-- one ruler: real scale while idle, the whole page on hover; 5% labels fade as it compresses -->
-			<div class="ruler"
-				style="top: {top - statusBottom}px; height: {100 * stepNow + 1}px; --step: {stepNow}px; transform: translateY({-offset}px)">
+			<div class="ruler" class:ride
+				style="top: {top - statusBottom}px; height: {100 * stepNow + 1}px; --step: {stepNow}px; {ride ? `--travel: ${-max}px` : `transform: translateY(${-offset}px)`}">
 				{#each Array(21) as _, k}<span style="top: {k * 5 * stepNow}px; opacity: {k % 2 ? 1 - t : 1}">{pad(k * 5)}</span>{/each}
 			</div>
 		</div>
 
-		<div class="marker" style="top: {top + (track * y) / max}px" role="slider" tabindex="-1"
+		<div class="marker" class:ride style={ride ? `top: ${top}px; --travel: ${track}px` : `top: ${top + (track * y) / max}px`} role="slider" tabindex="-1"
 			aria-label="Scroll position" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
 			onpointerdown={(e) => { dragging = true; setHover(true); e.preventDefault(); }}>
 			<span class="chip">{pad(pct)}</span><i></i>
@@ -296,6 +303,9 @@
 		cursor: grab;
 		touch-action: none;
 	}
+	/* moved by the page's own scroll, from its start to --travel at the page's end (set in the markup) */
+	.ride { animation: ride linear both; animation-timeline: scroll(root block); }
+	@keyframes ride { to { translate: 0 var(--travel); } }
 	.marker i { width: calc(2 * var(--u)); height: 2px; background: var(--accent); } /* 2u: the chip ends 2u from the rule */
 
 	/* phones/tablets: the scroll box. Spans the frame, under the header, footer and side rules (and the open menu). */

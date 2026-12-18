@@ -1,4 +1,4 @@
-<!-- src/routes/+page.svelte (home). Sections: 00 Start, 01 Recent work, 02 Process, 03 Contact. -->
+<!-- src/routes/+page.svelte (home). Sections: 00 Start, 01 Portfolio, 02 Process, 03 Contact. -->
 <script lang="ts">
 	import Button from '$lib/Button.svelte';
 	import Section from '$lib/Section.svelte';
@@ -38,8 +38,8 @@
 		{/snippet}
 	</Section>
 
-	<Section tag="Recent work">
-		<h3>Portfolio</h3>
+	<Section tag="Portfolio">
+		<h3>Recent work</h3>
 		<p>
 			Designs that follows your muscle and bone. All of it drawn for one body.
 		</p>
