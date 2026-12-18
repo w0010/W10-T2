@@ -16,7 +16,7 @@
 
 	import { theme, polyspaceColors } from '$lib/theme';
 	import { scrollStore } from '$lib/scrollStore';
-	import { bgPaused } from '$lib/scene';
+	import { bgPaused, pixelRatio as budgetRatio } from '$lib/scene'; // (pixelRatio is a local name below)
 
 	let scene: THREE.Scene;
 	let camera: THREE.PerspectiveCamera;
@@ -164,7 +164,9 @@
 			// render and post-processing
 
 			renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
-			renderer.setPixelRatio(window.devicePixelRatio);
+			// resolution: the screen's own on desktop, capped on touch devices (scene.ts)
+			const pixelBudget = () => budgetRatio(innerWidth, innerHeight);
+			renderer.setPixelRatio(pixelBudget());
 			renderer.setSize(window.innerWidth, window.innerHeight);
 			renderer.autoClear = true;
 			container.appendChild(renderer.domElement);
@@ -372,8 +374,10 @@
 			handleResize = (event: UIEvent) => {
 				camera.aspect = window.innerWidth / window.innerHeight;
 				camera.updateProjectionMatrix();
+				renderer.setPixelRatio(pixelBudget());
 				renderer.setSize(window.innerWidth, window.innerHeight);
 
+				composer.setPixelRatio(renderer.getPixelRatio());
 				composer.setSize(window.innerWidth, window.innerHeight);
 				const pixelRatio = renderer.getPixelRatio();
 				fxaaPass.material.uniforms['resolution'].value.set(

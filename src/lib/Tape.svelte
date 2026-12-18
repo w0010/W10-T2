@@ -53,11 +53,13 @@
 	// tick spacing, the scroll offset, the label positions and the trace fade, so the tape compresses as one piece.
 	const mode = new Tween(0, { duration: 300, easing: cubicOut });
 	let dragging = $state(false);
-	// Phones and tablets: the position chip and the ruler's ticks move with the scroll itself (a CSS scroll-driven
-	// animation, run by the browser in step with touch scrolling) instead of being placed by script on every scroll
-	// event, which trails behind and looks choppy. Browsers without it keep the scripted positions.
+	// Touch screens (the compact layout, and a large tablet on the desktop layout): the position chip and the ruler's
+	// ticks move with the scroll itself (a CSS scroll-driven animation, run by the browser in step with touch
+	// scrolling) instead of being placed by script on every scroll event, which trails behind and looks choppy.
+	// Browsers without it keep the scripted positions. A touch screen has no hover, so the ruler never compresses there.
 	let native = $state(false);
-	const ride = $derived(narrow && native);
+	let touch = $state(false);
+	const ride = $derived((narrow || touch) && native);
 
 	function measure() {
 		const cs = getComputedStyle(document.documentElement);
@@ -148,7 +150,7 @@
 	const pad = (n: number) => String(n).padStart(3, '0');
 
 	function setHover(v: boolean) {
-		if (v === hover || narrow) return;
+		if (v === hover || narrow || touch) return;
 		hover = v;
 		mode.set(v ? 1 : 0, { duration: prefersReducedMotion.current ? 0 : 300 });
 	}
@@ -163,6 +165,7 @@
 	onMount(() => {
 		// not under reduced motion: app.css switches every animation off there, which would leave the chip at the top
 		native = CSS.supports('animation-timeline: scroll()') && !prefersReducedMotion.current;
+		touch = matchMedia('(hover: none)').matches;
 		measure();
 		document.fonts.ready.then(measure);
 		const ro = new ResizeObserver(measure);
@@ -194,7 +197,7 @@
 
 		<ol class="index">
 			{#each secs as s, i (s.el)}
-				{#if !narrow || i === current}<li style="top: calc({labelY[i] - row / 2}px - var(--window-top, 0px))">
+				{#if !narrow || i === current}<li style="translate: 0 calc({labelY[i] - row / 2}px - var(--window-top, 0px))">
 					<button class:current={i === current} class:lit={!hover && traces[i] && tagY[i] < H}
 						onclick={() => scrollTo({ top: rest(i) })}>{narrow ? '' : String(s.n).padStart(2, '0') + ' '}{s.tag}</button>
 				</li>{/if}
@@ -209,7 +212,7 @@
 			</div>
 		</div>
 
-		<div class="marker" class:ride style={ride ? `top: ${top}px; --travel: ${track}px` : `top: ${top + (track * y) / max}px`} role="slider" tabindex="-1"
+		<div class="marker" class:ride style={ride ? `top: ${top}px; --travel: ${track}px` : `top: ${top}px; translate: 0 ${(track * y) / max}px`} role="slider" tabindex="-1"
 			aria-label="Scroll position" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
 			onpointerdown={(e) => { dragging = true; setHover(true); e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); }}>
 			<span class="chip">{pad(pct)}</span><i></i>
@@ -257,7 +260,8 @@
 	rect { fill: var(--accent); }
 
 	.index { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
-	.index li { position: absolute; left: var(--u); width: calc(24 * var(--u)); }
+	/* placed with translate (set in the markup), not top: moving a label then costs no layout, only compositing */
+	.index li { position: absolute; top: 0; left: var(--u); width: calc(24 * var(--u)); will-change: translate; }
 	.index button {
 		display: block;
 		padding: 0 calc(2 * var(--u)) 0 var(--u); /* 2u right: clear of the cut */

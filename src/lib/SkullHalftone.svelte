@@ -21,7 +21,7 @@
              The back skull's and back light's keys play as holds (stepped). Reduced motion: no tween.
      DEBUG   ?skull=light shows the raw light pass (compare with Blender's render, mirrored); ?skull=mask the regions.
      COST    loads one screen ahead; renders only while visible. By default Polyspace keeps running underneath
-             (two 3D scenes at once, a deliberate exception); pauseBackground restores the one-scene rule. -->
+             (two 3D scenes at once); pauseBackground hides the background while the skull shows. -->
 <script lang="ts" module>
 	export type Print = {
 		type: 'loop' | 'whorl' | 'arch';
@@ -52,7 +52,7 @@
 	import { onMount } from 'svelte';
 	import { Tween, prefersReducedMotion } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
-	import { holdBackground } from './scene';
+	import { holdBackground, pixelRatio } from './scene';
 
 	type Mode = Grain;
 	let {
@@ -495,8 +495,8 @@ void main() {
 				return;
 			}
 			const still = prefersReducedMotion.current;
-			const dpr = Math.min(devicePixelRatio, 2);
 			const w = canvas.clientWidth, ht = canvas.clientHeight;
+			const dpr = pixelRatio(w, ht, 2); // at most 2×, and capped further on touch devices (scene.ts)
 			const W = Math.round(w * dpr), Hh = Math.round(ht * dpr);
 			if (canvas.width !== W || canvas.height !== Hh) {
 				renderer.setPixelRatio(dpr);
