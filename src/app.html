@@ -15,7 +15,10 @@
 	<script>
 		if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			document.documentElement.style.setProperty('--dissolve', '0');
-			setTimeout(function () { if (!window.__dissolved) document.documentElement.style.removeProperty('--dissolve'); }, 4000);
+			// "arriving": the first load is under way. The home hero's photo is exempt from it (app.css): it is the
+			// largest thing on the first screen, and holding it back until the scripts ran made the page slow to show.
+			document.documentElement.classList.add('arriving');
+			setTimeout(function () { if (!window.__dissolved) { document.documentElement.style.removeProperty('--dissolve'); document.documentElement.classList.remove('arriving'); } }, 4000);
 		}
 	</script>
 	<noscript><style>:root { --dissolve: 1 !important; }</style></noscript>

@@ -104,6 +104,7 @@
 			for (const el of document.querySelectorAll(selector)) {
 				const r = el.getBoundingClientRect();
 				if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
+				if (arriving && el.closest('#hero > .figure')) continue; // shown at once on first load (app.css)
 				// a cell is covered when its centre is inside the box
 				const c0 = Math.max(0, Math.ceil(r.left / u - 0.5)), c1 = Math.min(cols - 1, Math.floor(r.right / u - 0.5));
 				const r0 = Math.max(0, Math.ceil(r.top / row - 0.5)), r1 = Math.min(rows - 1, Math.floor(r.bottom / row - 0.5));
@@ -111,6 +112,7 @@
 			}
 		};
 		// page content, and the scroll box's moving parts (its status box doesn't change, so it isn't here)
+		const arriving = document.documentElement.classList.contains('arriving');
 		mark('main .block, main li, main p, main h1, main h2, main dl, main details, main a, main button, .tape .index li button, .tape .marker, .tape .scale', 1);
 		mark('main img, main video, main canvas, main figure', 2);
 		const found: Cell[] = [];
@@ -168,7 +170,7 @@
 
 	onMount(async () => {
 		(window as any).__dissolved = true; // tells app.html's safety timer that this has taken over
-		if (prefersReducedMotion.current) return fade(null);
+		if (prefersReducedMotion.current) return fade(null), document.documentElement.classList.remove('arriving');
 		roll();
 		cells = scan();
 		await play(LOAD, (t, now) => {
@@ -178,6 +180,7 @@
 		});
 		draw([]);
 		fade(null);
+		document.documentElement.classList.remove('arriving');
 	});
 
 	onMount(() =>

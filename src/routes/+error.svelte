@@ -31,10 +31,12 @@
 </main>
 
 <style>
-	/* the heading in the Georgia heading face, at a size halfway between the h1 and h2 sizes (app.css) */
+	/* the heading in the Georgia heading face, at a size halfway between a page title (the .h2 size, which About
+	   and Appointments use) and a section heading (the .h3 size), worked out from the two (app.css), so it stays
+	   halfway at every width: 50px at full size */
 	.err {
 		font-family: var(--font-heading);
-		font-size: clamp(37px, 9.5vw, 80px);
+		font-size: calc((clamp(26px, 7vw, 64px) + min(calc(1.5 * var(--row)), 9.4vw)) / 2);
 		text-transform: uppercase;
 		letter-spacing: var(--track-heading);
 	}

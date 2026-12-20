@@ -10,7 +10,16 @@
 	import { STEPS_LINE } from '$lib/process';
 
 	let { data } = $props();
+	// the hero photo: 800px for phones, 1800px for desktop (scripts/thumbs.mjs makes both); the slot is the column's
+	// full width on compact screens and about 40% of the screen beside the text box on desktop
+	const HERO_SET = '/thumbs/hero-figure.s.webp 800w, /thumbs/hero-figure.webp 1800w';
+	const HERO_SIZES = '(max-width: 1199px) 100vw, 45vw';
 </script>
+
+<svelte:head>
+	<!-- the hero photo is the largest thing on the first screen: fetch it before the scripts -->
+	<link rel="preload" as="image" imagesrcset={HERO_SET} imagesizes={HERO_SIZES} fetchpriority="high" />
+</svelte:head>
 
 <Seo title="Wooten Tattoo · Cyberpunk Blackwork, Denver CO" description="Cyberpunk and biomechanical blackwork tattoos by Brad E. Wooten. Sleeves, back pieces and bodysuits at All Sacred Tattoo Studio in Wheat Ridge, Colorado, 15 minutes from downtown Denver." />
 
@@ -20,7 +29,7 @@
 	     from the centre).
 	     To change the photo, replace static/images/hero-figure.jpg and restart the dev server, which makes the small
 	     copy the page loads (static/thumbs/hero-figure.webp), and update the alt text and caption below.
-	     The photo is shown as it is. It arrives through the dither: a dithered copy sits on top and steps away. -->
+	     The photo is shown as it is, at once on the first load (the text forms out of characters around it). -->
 	<Section tag="Start" id="hero">
 		<!-- One heading in two voices: the name in the display face, as a signature, and what he does in the h3 face,
 		     which reads at a glance. Both are inside the h1, so the page's main heading says who and what. -->
@@ -31,9 +40,8 @@
 		</div>
 		{#snippet figure()}
 			<Figure caption="FIG 00 · T01">
-				<img class="photo" src="/thumbs/hero-figure.webp" fetchpriority="high"
+				<img class="photo" src="/thumbs/hero-figure.webp" srcset={HERO_SET} sizes={HERO_SIZES} fetchpriority="high"
 					alt="A torso and both arms covered in solid black panels, split by lines of bare skin." />
-				<img class="photo dither arrive" src="/thumbs/hero-figure.webp" alt="" aria-hidden="true" />
 			</Figure>
 		{/snippet}
 	</Section>
@@ -86,10 +94,4 @@
 		text-transform: uppercase; letter-spacing: var(--track-heading);
 	}
 	.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-	/* the entrance: the dithered copy holds for half a second, then steps away in four */
-	.arrive { animation: arrive 0.8s steps(4) 0.5s forwards; }
-	@keyframes arrive { to { opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) {
-		.arrive { display: none; }
-	}
 </style>
