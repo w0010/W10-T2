@@ -10,9 +10,10 @@
 	import { STEPS_LINE } from '$lib/process';
 
 	let { data } = $props();
-	// the hero photo: 800px for phones, 1800px for desktop (scripts/thumbs.mjs makes both); the slot is the column's
+	// the hero photo in three widths (scripts/thumbs.mjs makes them); the browser picks by the slot's width on its
+	// screen (a phone's 3x screen takes the 1200). The slot is the column's
 	// full width on compact screens and about 40% of the screen beside the text box on desktop
-	const HERO_SET = '/thumbs/hero-figure.s.webp 800w, /thumbs/hero-figure.webp 1800w';
+	const HERO_SET = '/thumbs/hero-figure.s.webp 800w, /thumbs/hero-figure.m.webp 1200w, /thumbs/hero-figure.webp 1800w';
 	const HERO_SIZES = '(max-width: 1199px) 100vw, 45vw';
 </script>
 

@@ -4,7 +4,8 @@
 //   static/images/<genre>/<name>.jpg  →  static/thumbs/<genre>/<name>.webp     640px wide: the wall's bricks and tiles
 //                                        static/thumbs/<genre>/<name>.l.webp   1800px: the opened photo
 //   static/images/<name>.jpg          →  static/thumbs/<name>.webp             1800px: hero, portraits, page photos
-//                                        static/thumbs/<name>.s.webp           800px: the same, for phones (srcset)
+//                                        static/thumbs/<name>.m.webp           1200px: the same, for phone screens (srcset)
+//                                        static/thumbs/<name>.s.webp           800px: the same, for 1x desktops (srcset)
 //
 // The originals in static/images stay as they are: they are the source. static/thumbs is not in git; it is rebuilt.
 // ponytail: the originals are still copied to the live site though nothing links to them (69 MB of unused files).
@@ -36,6 +37,7 @@ for (const e of await fs.readdir(SRC, { withFileTypes: true })) {
 		}
 	} else if (isPhoto(e.name)) {
 		made += await make(path.join(SRC, e.name), path.join(OUT, e.name.replace(/\.\w+$/, '.webp')), LARGE, false);
+		made += await make(path.join(SRC, e.name), path.join(OUT, e.name.replace(/\.\w+$/, '.m.webp')), 1200, false);
 		made += await make(path.join(SRC, e.name), path.join(OUT, e.name.replace(/\.\w+$/, '.s.webp')), 800, false);
 	}
 }

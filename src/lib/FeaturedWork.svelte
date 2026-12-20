@@ -12,7 +12,8 @@
 	<ul>
 		{#each pieces as p}
 			<li data-tgt={p.code}>
-				<img src={p.src} alt="Tattoo by B.E. Wooten, {p.code}" loading="lazy" decoding="async" />
+				<!-- low priority: on a phone these sit just under the first screen and would compete with the hero photo -->
+				<img src={p.src} alt="Tattoo by B.E. Wooten, {p.code}" loading="lazy" decoding="async" fetchpriority="low" />
 				<span class="code">{p.code}</span>
 			</li>
 		{/each}

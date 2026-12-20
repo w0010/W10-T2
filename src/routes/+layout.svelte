@@ -6,13 +6,22 @@
 	import Header from '$lib/Header.svelte';
 	import Footer from '$lib/Footer.svelte';
 	import Tape from '$lib/Tape.svelte';
-	import Polyspace from '$lib/Polyspace.svelte';
+	import type { Component } from 'svelte';
 	import Reticle from '$lib/Reticle.svelte';
 	import Dither from '$lib/Dither.svelte';
 	import Glass from '$lib/Glass.svelte';
 	import Dissolve from '$lib/Dissolve.svelte';
 
 	let { children } = $props();
+
+	// The 3D background (Polyspace, and the 3D library it brings) loads after the page has appeared: on a slow
+	// connection its code competed with the page's first photo and text. It fades in on its own when it starts.
+	let Background: Component | null = $state(null);
+	onMount(() => {
+		const go = () => import('$lib/Polyspace.svelte').then((m) => (Background = m.default));
+		if (document.readyState === 'complete') go();
+		else addEventListener('load', go, { once: true });
+	});
 
 	// A new page opens at its top at once. The site scrolls smoothly (app.css: scroll-behavior), which also made
 	// the jump to the top of a new page an animated scroll: the page visibly ran back up, and the background turned
@@ -51,7 +60,7 @@
 <div class="falloff top" aria-hidden="true"><i></i><i></i><i></i></div>
 <Dissolve />
 <Tape />
-<Polyspace />
+{#if Background}<Background />{/if}
 <Reticle />
 <!-- <div class="vignette" aria-hidden="true"></div> toggled off for a look (Nov 2026) -->
 <div class="grain" aria-hidden="true"></div>

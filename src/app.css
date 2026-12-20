@@ -169,6 +169,9 @@ section[data-tag] { counter-increment: section; }
 /* the page background: always behind everything and never hit by the pointer (the fade's opacity would otherwise
    lift it into its own stacking layer above the page) */
 #polyspace { position: fixed; inset: 0; z-index: -1; pointer-events: none; transition: opacity 0.4s; }
+/* it loads after the page (+layout.svelte), so it fades in rather than popping in */
+#polyspace { animation: bg-in 0.8s ease-out backwards; }
+@keyframes bg-in { from { opacity: 0; } }
 /* first load (app.html, Dissolve.svelte): the home hero's photo shows at once instead of waiting for the page to
    form out of characters. It has its own entrance (the dither steps away). */
 html.arriving #hero > .figure { opacity: 1 !important; }
