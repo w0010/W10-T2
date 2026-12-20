@@ -99,7 +99,7 @@
 
 	<!-- From the Workflow page (parked: routes/workflow/Draft.svelte, to return with the scanning app) -->
 	<Section tag="Method" id="method" info={STEPS_LINE}>
-		<h3>Made One With The Body</h3>
+		<h2 class="h3">Made One With The Body</h2>
 		<p>
 			The body influences the shape of the tattoo just as the tattoo influences the perception of the
 			body. That link is inseparable, so making the two complement one another is one of my highest priorities.
@@ -121,7 +121,7 @@
 	<Section tag="Toolkit" info="JUST FOR FUN" compact spread>
 		<div class="cols">
 			<div class="col">
-				<h3>Toolkit</h3>
+				<h2 class="h3">Toolkit</h2>
 				<p>
 					Outside of tattooing, this chart shows my creative interests and what I am comfortable with.
 					Though it's just for fun, you can use it to consider how our experiences might interface.

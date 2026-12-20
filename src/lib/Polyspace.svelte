@@ -79,7 +79,7 @@
 	//   that its halves and thirds are whole too), LINE (line width in screen pixels: the same hairline near and far, like the tetrahedron's own edges),
 	//   SHARE (the most of a gap a line may fill where lines crowd), DRIFT (ring travel, loops per second).
 	const WIRE_OPACITY = 0.42; // the tetrahedron's edge lines, everywhere but on a BIO page
-	const BIO_PAGES = ['/appointments'];
+	const BIO_PAGES: string[] = []; // off for now (Dec 2026); was ['/appointments']
 	const BIO_OPACITY = 0.2;
 	const M_WIDE = 24, LINE = 1.25, SHARE = 0.35, DRIFT = 0.12;
 	// compact screens (phones, tablets): half the lines and rings, and fainter. The same pattern drawn at full count
@@ -570,7 +570,7 @@
 	}
 </script>
 
-<div bind:this={container} id="polyspace" />
+<div bind:this={container} id="polyspace" aria-hidden="true"></div>
 
 <style>
 	/* only Polyspace's own canvas (other canvases on the page sit in their own layouts) */

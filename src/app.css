@@ -142,7 +142,9 @@ h1 { font-size: clamp(48px, 12vw, 96px); } /* 4 rows at full size */
    in proportion, so it reads as that face's calm relative. Capitals, slightly spaced, like the display face.
    2 rows a line. (Tried and dropped: Bodoni, closer in contrast but too thin; the display face itself, loud at
    every level; pixel-doubled body type, PixelText.svelte.) */
-h3 { font-family: var(--font-heading); font-size: min(calc(1.5 * var(--row)), 9.4vw); /* 9.4vw: the longest (Biomechanical) fits a 320px phone */ line-height: calc(2 * var(--row)); text-transform: uppercase; letter-spacing: var(--track-heading); }
+/* .h3: the section heading style on an h2. A page's sections are h2 under its h1 (screen readers and search read
+   the levels); they look like h3, the Georgia heading. */
+h3, .h3 { font-family: var(--font-heading); font-size: min(calc(1.5 * var(--row)), 9.4vw); /* 9.4vw: the longest (Biomechanical) fits a 320px phone */ line-height: calc(2 * var(--row)); text-transform: uppercase; letter-spacing: var(--track-heading); }
 h2, .h2 { font-size: clamp(26px, 7vw, 64px); } /* 3 rows. Inner pages: <h1 class="h2"> (one h1 per page, hero-sized only on home) */
 
 p { margin: 0 0 var(--row); }

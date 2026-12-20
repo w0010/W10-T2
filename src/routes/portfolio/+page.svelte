@@ -35,7 +35,7 @@
 	</Section>
 
 	<Section tag="Featured" id="featured" info={count(data.featured.length)} compact>
-		<h3>Featured work</h3>
+		<h2 class="h3">Featured work</h2>
 		{#snippet after()}
 			<div class="wall"><Gallery images={data.featured} grid /></div>
 		{/snippet}
@@ -43,7 +43,7 @@
 
 	{#each data.genres as g (g.slug)}
 		<Section tag={g.title} id={g.slug} info={count(g.count)} compact>
-			<h3>{g.title}</h3>
+			<h2 class="h3">{g.title}</h2>
 			{#snippet after()}
 				<div class="wall">
 					<Gallery images={g.preview} feed={[...g.preview, ...g.rest]} grid />

@@ -12,7 +12,7 @@
 <a class="mark" href="/" aria-current={current ? 'page' : undefined} aria-label="Wooten Tattoo, home"
 	><span class="icon" aria-hidden="true"
 		><svg viewBox="0 0 500 500"><circle cx="250" cy="130" r="62" /><circle cx="367" cy="335" r="62" /><circle class="ring" cx="133" cy="335" r="50" /></svg
-	></span><span class="w">Wooten</span><span class="t">Tattoo</span></a
+	></span><span class="w">Wooten</span>{' '}<span class="t">Tattoo</span></a
 >
 
 <style>

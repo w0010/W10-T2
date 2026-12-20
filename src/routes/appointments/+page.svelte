@@ -62,7 +62,7 @@
 	</Section>
 
 	<Section tag="How it works" compact>
-		<h3>How It Works</h3>
+		<h2 class="h3">How It Works</h2>
 		<dl class="readout">
 			{#each FACTS as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}
 			<dt>Where</dt><dd><a href={MAP} target="_blank" rel="noopener">{STUDIO.name}, {STUDIO.address}</a></dd>
@@ -78,7 +78,7 @@
 	</Section>
 
 	<Section tag="Questions" compact>
-		<h3>Questions</h3>
+		<h2 class="h3">Questions</h2>
 		<div class="faq">
 			{#each QUESTIONS as [q, a]}
 				<details>

@@ -39,7 +39,7 @@
 	</Section>
 
 	<Section tag="Portfolio">
-		<h3>Recent work</h3>
+		<h2 class="h3">Recent work</h2>
 		<p>
 			Designs that follows your muscle and bone. All of it drawn for one body.
 		</p>
@@ -50,7 +50,7 @@
 	</Section>
 
 	<Section tag="Process" info={STEPS_LINE} compact>
-		<h3>How it works</h3>
+		<h2 class="h3">How it works</h2>
 		<p>
 			It starts with a phone call. Then I draw the design for your body: rough shapes first, detail
 			later.
