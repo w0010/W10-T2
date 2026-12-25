@@ -179,16 +179,22 @@
 			--lane: calc(var(--edge) + var(--wing) + 2 * var(--u));
 			--between: calc(var(--screen) - 2 * var(--lane));
 			--field: calc(var(--screen) - var(--inset-l) - var(--lane));
-			--spread: round(down, min(calc(156 * var(--u)), max(var(--between), min(var(--field), calc(100 * var(--u))))), var(--u)); /* whole columns */
+			--spread: min(calc(156 * var(--u)), max(var(--between), min(var(--field), calc(100 * var(--u)))));
 		}
 		/* WIDE: the box takes the whole field (whole columns), left-aligned: for a title card that shouldn't be held
 		   to the 60u reading width. It stops 2u short of the tape, like every lane. */
-		.wide > .block { width: round(down, var(--field), var(--u)); max-width: none; }
+		.wide > .block { width: var(--field); max-width: none; }
 		.spread > .block {
 			width: var(--spread);
 			max-width: none;
-			/* snapped to whole columns, so a centred box still sits on the grid (off the true centre by under ½u) */
-			margin-left: round(clamp(0px, calc(var(--screen) / 2 - var(--spread) / 2 - var(--inset-l)), calc(var(--field) - var(--spread))), var(--u));
+			margin-left: clamp(0px, calc(var(--screen) / 2 - var(--spread) / 2 - var(--inset-l)), calc(var(--field) - var(--spread)));
+		}
+		/* snapped to whole columns, so a centred box still sits on the grid (off the true centre by under ½u).
+		   round() is Firefox 118+ / Chrome 125+: older browsers get the same boxes, unsnapped. */
+		@supports (width: round(1px, 1px)) {
+			.spread, .wide { --spread: round(down, min(calc(156 * var(--u)), max(var(--between), min(var(--field), calc(100 * var(--u))))), var(--u)); }
+			.wide > .block { width: round(down, var(--field), var(--u)); }
+			.spread > .block { margin-left: round(clamp(0px, calc(var(--screen) / 2 - var(--spread) / 2 - var(--inset-l)), calc(var(--field) - var(--spread))), var(--u)); }
 		}
 	}
 	.block > :global(*) { margin: 0; }

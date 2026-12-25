@@ -15,11 +15,6 @@
    devices that don't have Georgia (Android, mainly). Section headings: see h3 below. */
 @font-face { font-family: 'Gelasio'; src: url('/fonts/gelasio-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 
-/* Registered so they compute once, at the root, from the body font: an h1 at 96px still
-   inherits the body's 9.6px / 24px instead of re-measuring 1ch / 1lh in its own font. */
-@property --u { syntax: '<length>'; inherits: true; initial-value: 9.6px; }
-@property --row { syntax: '<length>'; inherits: true; initial-value: 24px; }
-
 :root {
 	--bg: #0b0d0d;
 	--text: #e6f2ef;
@@ -58,8 +53,10 @@
 
 	/* The grid. Change the body size or line height here and all spacing follows. */
 	font: 16px/1.5 var(--font);
-	--u: 1ch; /* 9.6px: one character */
-	--row: 1lh; /* 24px: one line */
+	/* Written out, not 1ch / 1lh: older browsers (Firefox 115, the last on Windows 7) lack the lh unit and
+	   re-measure 1ch in each element's own font. 9.6px = 1ch of the body font, 24px = 16px × 1.5. */
+	--u: 9.6px; /* one character */
+	--row: 24px; /* one line */
 
 	/* Chrome geometry (Figma v11, in grid units) */
 	--edge: calc(4 * var(--u)); /* viewport edge → side rules */
@@ -118,7 +115,7 @@
 @media (max-width: 1199px) {
 	/* asymmetric. No left rule: the bands run off the left screen edge and content starts 1u in.
 	   The right rule sits 1u from the edge, content 3u inside it (clear of the ticks). */
-	:root { font-size: 14px; line-height: 24px; --edge: var(--u); --gutter: calc(3 * var(--u)); --inset-l: var(--u); --dock: calc(var(--head) + var(--row) / 2); } /* dock: the scroll box's first label row */
+	:root { font-size: 14px; line-height: 24px; --u: 8.4px; --edge: var(--u); --gutter: calc(3 * var(--u)); --inset-l: var(--u); --dock: calc(var(--head) + var(--row) / 2); } /* dock: the scroll box's first label row */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -133,7 +130,9 @@ body {
 }
 
 /* Headings may break the columns, never the rows: line height snaps up to whole rows. */
-h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1; line-height: round(up, 1em, var(--row)); text-shadow: var(--halation); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1; text-shadow: var(--halation); }
+/* round() is Firefox 118+ / Chrome 125+; older browsers keep line-height 1 (a fallback can't sit beside it: with var() inside, the rule fails after parsing) */
+@supports (width: round(1px, 1px)) { h1, h2, h3 { line-height: round(up, 1em, var(--row)); } }
 /* the display face is drawn tight; a little air between its letters. Browsers switch ligatures off as soon as
    letter-spacing is set, which broke the face's joined "tt", so they are asked for again by name. */
 h1, h2 { letter-spacing: var(--track-display); font-feature-settings: 'liga', 'clig'; }

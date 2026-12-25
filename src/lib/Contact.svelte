@@ -121,7 +121,10 @@
 		.tagline { display: block; margin-top: calc(var(--row) / 2) !important; }
 		/* on the grid: the width is cut back to whole characters (the column is a fraction of one wider), and the
 		   skull's space is a whole number of rows */
-		.actions { width: round(down, 100%, var(--u)); margin-top: calc(round(55vh, var(--row)) + 2 * var(--row)) !important; }
+		.actions { width: 100%; margin-top: calc(55vh + 2 * var(--row)) !important; }
+		@supports (width: round(1px, 1px)) {
+			.actions { width: round(down, 100%, var(--u)); margin-top: calc(round(55vh, var(--row)) + 2 * var(--row)) !important; }
+		}
 		.actions :global(.btn) { flex: 1; text-align: center; } /* .actions is a flex row (app.css) */
 	}
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

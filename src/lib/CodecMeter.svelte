@@ -137,7 +137,7 @@
 	              takes 1u. The readout is 16u wide, flush with the meter's lower right corner. */
 	/* --pitch: one bar plus its gap; --gap: the gap. Both are set by the script in whole screen pixels (the values
 	   here are the fallback), so every gap is drawn the same. */
-	.meter { --mw: calc(32 * var(--u)); --digit: calc(2 * var(--row)); --pitch: round(down, calc(var(--row) / 2), 1px); position: relative; width: var(--mw); height: calc(5.5 * var(--row)); }
+	.meter { --mw: calc(32 * var(--u)); --digit: calc(2 * var(--row)); --pitch: calc(var(--row) / 2); position: relative; width: var(--mw); height: calc(5.5 * var(--row)); }
 	.bars { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: var(--gap, 3px); }
 	.bars i { flex: none; height: calc(var(--pitch) - var(--gap, 3px)); width: calc(var(--w) * var(--u)); background: var(--accent); }
 	.dim { opacity: 0.22; }

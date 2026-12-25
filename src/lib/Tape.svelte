@@ -294,7 +294,9 @@
 	/* the parts that change with the page fade with it in the page-change transition (Dissolve.svelte) */
 	.index, .marker, .scale { opacity: var(--dissolve, 1); }
 	/* RAILS (see the markup) */
-	.rails { position: absolute; top: 0; left: 0; width: 100%; z-index: 85; pointer-events: none; text-transform: uppercase; opacity: var(--dissolve, 1); --c: var(--rule); }
+	/* overflow clip: nothing inside may add to the page's height, not even a part still sized for the previous page
+	   while measure() reads it (clip, unlike hidden, keeps the sticky parts working) */
+	.rails { position: absolute; top: 0; left: 0; width: 100%; overflow: clip; z-index: 85; pointer-events: none; text-transform: uppercase; opacity: var(--dissolve, 1); --c: var(--rule); }
 	.rails > div { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: clip; } /* clip: also keeps the long shapes from adding to the page's height */
 	/* Each sticky part lies under a spacer as tall as its distance down the page, not under a margin: a sticky box
 	   may not carry its margin out of its container, so a margin that tall would stop it from ever being held up. */
@@ -355,9 +357,11 @@
 		position: absolute;
 		right: 0;
 		width: 100%;
+		/* One stretched gradient per set, not a tile repeated: browsers round a tile's size to whole device pixels,
+		   so a 1% tile and a 5% tile rounded differently and the two sets drifted apart down the ruler. */
 		background:
-			linear-gradient(var(--rule) 1px, transparent 1px) right top / calc(var(--u) / 2) var(--step) repeat-y,
-			linear-gradient(var(--rule) 1px, transparent 1px) right top / calc(1.5 * var(--u)) calc(5 * var(--step)) repeat-y;
+			repeating-linear-gradient(var(--rule) 0 1px, transparent 1px var(--step)) right top / calc(var(--u) / 2) 100% no-repeat,
+			repeating-linear-gradient(var(--rule) 0 1px, transparent 1px calc(5 * var(--step))) right top / calc(1.5 * var(--u)) 100% no-repeat;
 	}
 	.ruler span,
 	.marker {
