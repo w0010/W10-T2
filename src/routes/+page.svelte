@@ -7,6 +7,7 @@
 	import Seo from '$lib/Seo.svelte';
 	import Figure from '$lib/Figure.svelte';
 	import { STUDIO } from '$lib/contact';
+	import Travel from '$lib/Travel.svelte';
 	import { STEPS_LINE } from '$lib/process';
 
 	let { data } = $props();
@@ -35,10 +36,9 @@
 		<!-- One heading in two voices: the name in the display face, as a signature, and what he does in the h3 face,
 		     which reads at a glance. Both are inside the h1, so the page's main heading says who and what. -->
 		<h1><span class="name">B.E.Wooten</span> <span class="what">Solid black cyberpunk tattoos</span></h1>
+		<!-- no button here: what comes next is right below (Travel, while there is a trip; then Recent work, which
+		     has the portfolio button) -->
 		<p>Sleeves to bodysuits. {STUDIO.city}.</p>
-		<div class="actions">
-			<Button href="/portfolio">See the work</Button>
-		</div>
 		{#snippet figure()}
 			<Figure caption="FIG 00 · T01">
 				<img class="photo" src="/thumbs/hero-figure.webp" srcset={HERO_SET} sizes={HERO_SIZES} fetchpriority="high"
@@ -47,10 +47,12 @@
 		{/snippet}
 	</Section>
 
+	<Travel />
+
 	<Section tag="Portfolio">
 		<h2 class="h3">Recent work</h2>
 		<p>
-			Designs that follows your muscle and bone. All of it drawn for one body.
+			Designs that follow your muscle and bone. All of it drawn for one body.
 		</p>
 		<div class="actions"><Button href="/portfolio">All tattoos</Button></div>
 		{#snippet after()}
@@ -83,6 +85,9 @@
 	main :global(#hero > .figure) { width: 100%; aspect-ratio: 4 / 3; max-height: calc(100vh - var(--dock) - 4 * var(--row)); }
 	@media (max-width: 1199px) {
 		main :global(#hero > .figure) { order: -1; max-height: 45vh; margin: 0 0 calc(2 * var(--row)); }
+		/* as tall as its content, not a full screen: the next section (Travel, or Recent work) starts right under the
+		   line, on the first screen of a tall phone */
+		main :global(#hero) { min-height: 0; }
 	}
 	/* the name: 6u tall, a touch under the standard title size; on narrow phones it shrinks to stay on one line, and
 	   stays larger than the line under it. The second line is set as an h3 (app.css). */
@@ -94,5 +99,4 @@
 		font-family: var(--font-heading); font-size: calc(1.5 * var(--row)); line-height: calc(2 * var(--row));
 		text-transform: uppercase; letter-spacing: var(--track-heading);
 	}
-	.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-</style>
+	.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }</style>

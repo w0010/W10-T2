@@ -7,6 +7,14 @@ export const STUDIO = {
 	// clients know Denver, so that's the name used. The street address above stays exact.
 	city: 'Denver, CO'
 };
+// TRAVEL: guest spots away from the studio, soonest first. One line per trip; delete a line when the trip is over.
+// While the list has anything in it, Home gets a Travel section (Travel.svelte) listing them all, and the next trip
+// shows in the status box, in the phone menu, under the home headline and on Appointments (How it works).
+// Empty list: all of that disappears.
+export const TRAVEL: { city: string; dates: string; studio: string }[] = [
+	{ city: 'Vienna', dates: 'Jan 29 – Feb 9', studio: 'Monument Tattoo' }
+];
+export const GUEST = TRAVEL.length ? TRAVEL[0] : null; // the next trip
 export const INSTAGRAM = 'b.e.wooten';
 export const CONSULTS_OPEN = true; // status box: OPEN / CLOSED
 

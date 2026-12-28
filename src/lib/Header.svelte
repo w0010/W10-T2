@@ -8,7 +8,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import Band from './Band.svelte';
 	import Button from './Button.svelte';
-	import { STUDIO, INSTAGRAM, EMAIL_PARTS, CONSULTS_OPEN, BOOKING_URL } from '$lib/contact';
+	import { STUDIO, GUEST, INSTAGRAM, EMAIL_PARTS, CONSULTS_OPEN, BOOKING_URL } from '$lib/contact';
 	import { menuHeld } from './dissolve';
 	import Wordmark from './Wordmark.svelte';
 
@@ -64,6 +64,7 @@
 				</ul>
 				<div class="foot">
 					<p class="where">{STUDIO.city} · {STUDIO.name}</p>
+					{#if GUEST}<p class="reach" style="text-transform: uppercase"><a href="/#travel">Guest spot: {GUEST.city} · {GUEST.dates}</a></p>{/if}
 					<p class="reach">
 						<a href="https://instagram.com/{INSTAGRAM}" target="_blank" rel="noopener">IG @{INSTAGRAM}</a>
 						{#if EMAIL_PARTS[0]}

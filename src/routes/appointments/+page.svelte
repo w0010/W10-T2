@@ -10,7 +10,7 @@
 	import Button from '$lib/Button.svelte';
 	import Contact from '$lib/Contact.svelte';
 	import Seo from '$lib/Seo.svelte';
-	import { BOOKING_URL, STUDIO } from '$lib/contact';
+	import { BOOKING_URL, STUDIO, GUEST } from '$lib/contact';
 	import { STEPS, STEPS_LINE } from '$lib/process';
 
 	// What the title card doesn't already say (the consult, its length, the channel and pricing are up there), as five
@@ -18,7 +18,7 @@
 	const FACTS = [
 		['Design', 'Drawn for your body. You are welcome to sit in during the early stages.'],
 		['Booking', 'You book your tattoo days yourself, after the conversation.'],
-		['Sessions', 'A full day, about six hours. A sleeve usually takes 2 to 5.'],
+		['Sessions', 'A full day, about six hours. A sleeve usually takes 2 to 5 sessions.'],
 		['Deposit', 'Holds each tattoo day; the rest is due at the end of the session.']
 	];
 
@@ -66,6 +66,8 @@
 		<dl class="readout">
 			{#each FACTS as [k, v]}<dt>{k}</dt><dd>{v}</dd>{/each}
 			<dt>Where</dt><dd><a href={MAP} target="_blank" rel="noopener">{STUDIO.name}, {STUDIO.address}</a></dd>
+			<!-- the next guest spot, while there is one (lib/contact.ts TRAVEL); Home's Travel section lists them all -->
+			{#if GUEST}<dt>Guest</dt><dd>{GUEST.city}, {GUEST.dates}, at {GUEST.studio}. Book a consult the same way and mention {GUEST.city}.</dd>{/if}
 		</dl>
 		<!-- the page's one picture: the thing being booked. To change it, replace static/images/appointments-figure.jpg
 		     and restart the dev server (it makes the small copy the page loads) -->
@@ -125,7 +127,6 @@
 	.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 	.readout a { color: var(--accent); text-decoration: none; }
-
 	/* questions: native expand/collapse, ASCII markers. A question is a control, so it is in the accent colour like
 	   every link; its answer is body text, at full strength (dim grey read too dark over the page's busy background) */
 	.faq { border-top: 1px solid var(--rule); }

@@ -3,7 +3,7 @@
      button at its end, in the same words as every other booking button. -->
 <script lang="ts">
 	import Button from './Button.svelte';
-	import { STUDIO, INSTAGRAM, EMAIL_PARTS, CONSULTS_OPEN, BOOKING_URL } from '$lib/contact';
+	import { STUDIO, GUEST, INSTAGRAM, EMAIL_PARTS, CONSULTS_OPEN, BOOKING_URL } from '$lib/contact';
 
 	let email = $state('');
 </script>
@@ -11,6 +11,7 @@
 <dl class="status">
 	<dt>LOC</dt><dd>{STUDIO.city}</dd>
 	<dt>STUDIO</dt><dd>{STUDIO.name.replace(/ studio$/i, '')}</dd>
+	{#if GUEST}<dt>GUEST</dt><dd><a class="guest" href="/#travel">{GUEST.city} · {GUEST.dates}</a></dd>{/if}
 	<dt>IG</dt><dd><a href="https://instagram.com/{INSTAGRAM}" target="_blank" rel="noopener">@{INSTAGRAM}</a></dd>
 	{#if EMAIL_PARTS[0]}
 		<dt>MAIL</dt>
@@ -34,6 +35,7 @@
 	dt { color: var(--dim); }
 	dd { margin: 0; display: flex; justify-content: space-between; }
 	dd a { text-decoration: none; text-transform: none; }
+	dd a.guest { text-transform: uppercase; color: var(--accent); } /* news, so it is lit */
 	dd :global(.btn) { margin-left: auto; --btn-h: var(--row); padding: 0 calc(2 * var(--u)) 0 var(--u); } /* in a line of the readout: 1 row */
 	button { all: unset; cursor: pointer; color: var(--accent); }
 	/* in the menu (touch): rows 2 rows apart, so each link's 2-row touch target (app.css --tap) clears its neighbours */
