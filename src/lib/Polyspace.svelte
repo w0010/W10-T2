@@ -164,6 +164,9 @@
 			// render and post-processing
 
 			renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+			// Checking each shader for errors makes the page wait for the GPU to finish compiling it (it froze taps for
+			// ~¼ s on phones). Unchecked, compiling runs alongside. Still checked in development, where errors show.
+			renderer.debug.checkShaderErrors = import.meta.env.DEV;
 			// resolution: the screen's own on desktop, capped on touch devices (scene.ts)
 			const pixelBudget = () => budgetRatio(innerWidth, innerHeight);
 			renderer.setPixelRatio(pixelBudget());
@@ -520,8 +523,6 @@
 				// renderer.render(scene, orthoCamera); // Render only the core mesh
 			};
 
-			animate();
-
 			unsubscribeScroll = scrollStore.subscribe(($scrollstore) => {
 				const { distanceToBottom } = $scrollStore;
 				const fadeDistance = window.innerHeight / 2; // Distance over which the fade-in effect occurs
@@ -538,6 +539,11 @@
 			document.addEventListener('mousemove', handleMouseMove);
 			document.addEventListener('touchmove', handleTouchMove);
 			updateScene($theme as keyof typeof polyspaceColors);
+
+			// Started in pieces, not one block: the set-up above, then the scene's shaders, built by the GPU alongside
+			// the page (compileAsync), then the first frame. As one block (~0.6 s on a phone) a tap that landed in it
+			// waited for all of it. After updateScene: the fog it sets is part of the shaders.
+			renderer.compileAsync(scene, camera).then(() => requestAnimationFrame(animate));
 		}
 	});
 

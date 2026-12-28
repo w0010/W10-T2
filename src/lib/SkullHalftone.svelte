@@ -291,6 +291,7 @@ void main() {
 
 		const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
 		renderer.setClearColor(0x000000, 0);
+		renderer.debug.checkShaderErrors = import.meta.env.DEV; // see Polyspace.svelte
 		const target = new THREE.WebGLRenderTarget(1, 1);
 		const maskTarget = new THREE.WebGLRenderTarget(1, 1); // the region mask, same view
 		const halfTarget = new THREE.WebGLRenderTarget(1, 1); // this frame's halftone, before persistence

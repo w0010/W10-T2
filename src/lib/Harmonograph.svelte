@@ -33,6 +33,7 @@
 		const THREE = await import('three');
 		const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
 		renderer.setClearColor(0x000000, 0);
+		renderer.debug.checkShaderErrors = import.meta.env.DEV; // see Polyspace.svelte
 		const scene = new THREE.Scene();
 		const camera = new THREE.PerspectiveCamera(35, 1, 1, 4000);
 		camera.position.set(0, 0, 900);
