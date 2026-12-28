@@ -54,9 +54,10 @@
 		<p>
 			Designs that follow your muscle and bone. All of it drawn for one body.
 		</p>
-		<div class="actions"><Button href="/portfolio">All tattoos</Button></div>
+		<!-- the button comes after the photos: you look first, then it offers the rest -->
 		{#snippet after()}
 			<div class="media"><FeaturedWork pieces={data.recent} /></div>
+			<div class="actions more"><Button href="/portfolio">All tattoos</Button></div>
 		{/snippet}
 	</Section>
 
@@ -74,6 +75,7 @@
 
 <style>
 	.media { margin-top: calc(3 * var(--row)); }
+	.more { margin-top: calc(2 * var(--row)); }
 
 	/* hero photo: 4:3 on phones and ordinary desktops, so one landscape photo shows whole on both.
 	   Desktop: beside the text box, the column's full width, never taller than the first screen allows.
@@ -88,6 +90,11 @@
 		/* as tall as its content, not a full screen: the next section (Travel, or Recent work) starts right under the
 		   line, on the first screen of a tall phone */
 		main :global(#hero) { min-height: 0; }
+		/* the button under the photos: the column's full width, like the Contact button (cut back to whole characters
+		   where the browser can, so its edge is on the grid) */
+		.more { width: 100%; }
+		@supports (width: round(1px, 1px)) { .more { width: round(down, 100%, var(--u)); } }
+		.more :global(.btn) { flex: 1; text-align: center; }
 	}
 	/* the name: 6u tall, a touch under the standard title size; on narrow phones it shrinks to stay on one line, and
 	   stays larger than the line under it. The second line is set as an h3 (app.css). */
